@@ -513,77 +513,83 @@ function SessionRow({
 
   return (
     <ActionRow actions={actions} sheetTitle={client?.name ?? templateName}>
-      <View style={{ backgroundColor: next ? colors.voltSoft : "transparent" }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onEdit}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            paddingVertical: 12,
-            paddingHorizontal: 14,
-            minHeight: 72,
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <View style={{ width: 50 }}>
-            <Num size={21} weight="semibold" tone={done ? "smoke" : "ink"}>
-              {w.scheduled_time ? w.scheduled_time.slice(0, 5) : "—"}
-            </Num>
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-            <AppText size={16} weight="semibold" numberOfLines={1}>
-              {client?.name ?? t("schedule.home.client")}
-            </AppText>
-            <AppText size={14} tone="graphite" numberOfLines={1}>
-              {`${templateName} · ${
-                offline && !done
-                  ? t("trainerHome.notMarked")
-                  : w.with_trainer
-                    ? t("trainerHome.withTrainer")
-                    : t("trainerHome.solo")
-              }`}
-            </AppText>
-            {next || offline || w.notes ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {next ? <Chip kind="next" label={t("schedule.home.next")} /> : null}
-                {offline ? <Chip kind="noApp" label={t("trainerHome.noApp")} /> : null}
-              </View>
-            ) : null}
-            {w.notes ? (
-              <AppText size={13} tone="smoke" numberOfLines={2}>
-                {`"${w.notes}"`}
+      {(openMenu) => (
+        <View style={{ backgroundColor: next ? colors.voltSoft : "transparent" }}>
+          {/* This Pressable takes the touch, so ActionRow's own long-press never
+              fired here: it opens the same sheet itself (P31). */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onEdit}
+            onLongPress={openMenu}
+            delayLongPress={350}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingVertical: 12,
+              paddingHorizontal: 14,
+              minHeight: 72,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <View style={{ width: 50 }}>
+              <Num size={21} weight="semibold" tone={done ? "smoke" : "ink"}>
+                {w.scheduled_time ? w.scheduled_time.slice(0, 5) : "—"}
+              </Num>
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+              <AppText size={16} weight="semibold" numberOfLines={1}>
+                {client?.name ?? t("schedule.home.client")}
               </AppText>
+              <AppText size={14} tone="graphite" numberOfLines={1}>
+                {`${templateName} · ${
+                  offline && !done
+                    ? t("trainerHome.notMarked")
+                    : w.with_trainer
+                      ? t("trainerHome.withTrainer")
+                      : t("trainerHome.solo")
+                }`}
+              </AppText>
+              {next || offline || w.notes ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  {next ? <Chip kind="next" label={t("schedule.home.next")} /> : null}
+                  {offline ? <Chip kind="noApp" label={t("trainerHome.noApp")} /> : null}
+                </View>
+              ) : null}
+              {w.notes ? (
+                <AppText size={13} tone="smoke" numberOfLines={2}>
+                  {`"${w.notes}"`}
+                </AppText>
+              ) : null}
+            </View>
+            {done ? (
+              <Chip kind="done" label={t("trainerHome.done")} />
+            ) : status === "missed" ? (
+              <Chip kind="missed" label={t("schedule.home.missed")} />
+            ) : link ? (
+              <IconButton
+                icon={MessageCircle}
+                variant="whatsapp"
+                accessibilityLabel={t("trainerHome.remindWhatsApp")}
+                onPress={() => Linking.openURL(link)}
+              />
             ) : null}
-          </View>
-          {done ? (
-            <Chip kind="done" label={t("trainerHome.done")} />
-          ) : status === "missed" ? (
-            <Chip kind="missed" label={t("schedule.home.missed")} />
-          ) : link ? (
-            <IconButton
-              icon={MessageCircle}
-              variant="whatsapp"
-              accessibilityLabel={t("trainerHome.remindWhatsApp")}
-              onPress={() => Linking.openURL(link)}
-            />
+          </Pressable>
+          {canMark ? (
+            // Lined up under the name: 14 padding + 50 time + 12 gap.
+            <View style={{ paddingStart: 76, paddingEnd: 14, paddingBottom: 14, marginTop: -4, flexDirection: "row" }}>
+              <Button
+                label={t("trainerHome.markDone")}
+                icon={Check}
+                variant="secondary"
+                size={44}
+                disabled={marking}
+                onPress={onMarkDone}
+              />
+            </View>
           ) : null}
-        </Pressable>
-        {canMark ? (
-          // Lined up under the name: 14 padding + 50 time + 12 gap.
-          <View style={{ paddingStart: 76, paddingEnd: 14, paddingBottom: 14, marginTop: -4, flexDirection: "row" }}>
-            <Button
-              label={t("trainerHome.markDone")}
-              icon={Check}
-              variant="secondary"
-              size={44}
-              disabled={marking}
-              onPress={onMarkDone}
-            />
-          </View>
-        ) : null}
-      </View>
+        </View>
+      )}
     </ActionRow>
   );
 }

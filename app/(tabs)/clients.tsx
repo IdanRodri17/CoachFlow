@@ -415,58 +415,64 @@ function ClientRow({
 
   return (
     <ActionRow actions={actions} sheetTitle={client.name}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 76 }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpen}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.7 : 1 })}
-        >
-          <Avatar id={client.refId} name={client.name} size={44} />
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <AppText size={16} weight="semibold" numberOfLines={1}>
-              {client.name}
-            </AppText>
-            <AppText size={14} tone={row.next ? "graphite" : "ember"} numberOfLines={1}>
-              {nextLine}
-            </AppText>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {row.risk ? (
-                <Chip kind="risk" label={row.risk === "missed_streak" ? t("clients.chip.missedStreak") : t("clients.chip.goneQuiet")} />
-              ) : null}
-              {row.packageLeft != null ? (
-                <Chip
-                  kind={row.usedUp || row.packageLeft <= 0 ? "risk" : "lowPackage"}
-                  label={
-                    row.packageLeft > 0
-                      ? t("clients.chip.packageLeft", { count: row.packageLeft })
-                      : t("clients.chip.packageDone")
-                  }
-                />
-              ) : null}
-              {row.unpaid > 0 ? (
-                <Chip kind="unpaid" label={t("clients.chip.unpaid", { amount: ltr(`₪${formatMoney(row.unpaid, i18n.language)}`) })} />
-              ) : null}
-              {client.kind === "managed" ? <Chip kind="noApp" label={t("trainerHome.noApp")} /> : null}
-              {client.archived ? <Chip kind="neutral" label={t("clients.archive.chip")} /> : null}
+      {(openMenu) => (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 76 }}>
+          {/* This Pressable takes the touch, so ActionRow's own long-press never
+              fired here: it opens the same sheet itself (P31). */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpen}
+            onLongPress={openMenu}
+            delayLongPress={350}
+            style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.7 : 1 })}
+          >
+            <Avatar id={client.refId} name={client.name} size={44} />
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <AppText size={16} weight="semibold" numberOfLines={1}>
+                {client.name}
+              </AppText>
+              <AppText size={14} tone={row.next ? "graphite" : "ember"} numberOfLines={1}>
+                {nextLine}
+              </AppText>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {row.risk ? (
+                  <Chip kind="risk" label={row.risk === "missed_streak" ? t("clients.chip.missedStreak") : t("clients.chip.goneQuiet")} />
+                ) : null}
+                {row.packageLeft != null ? (
+                  <Chip
+                    kind={row.usedUp || row.packageLeft <= 0 ? "risk" : "lowPackage"}
+                    label={
+                      row.packageLeft > 0
+                        ? t("clients.chip.packageLeft", { count: row.packageLeft })
+                        : t("clients.chip.packageDone")
+                    }
+                  />
+                ) : null}
+                {row.unpaid > 0 ? (
+                  <Chip kind="unpaid" label={t("clients.chip.unpaid", { amount: ltr(`₪${formatMoney(row.unpaid, i18n.language)}`) })} />
+                ) : null}
+                {client.kind === "managed" ? <Chip kind="noApp" label={t("trainerHome.noApp")} /> : null}
+                {client.archived ? <Chip kind="neutral" label={t("clients.archive.chip")} /> : null}
+              </View>
             </View>
-          </View>
-        </Pressable>
-        {/* V18: reachability, derived from the saved phone; tap to add one. */}
-        {client.phone ? (
-          wa ? (
-            <IconButton
-              icon={MessageCircle}
-              variant="whatsapp"
-              accessibilityLabel={t("clients.waTo", { name: client.name })}
-              onPress={() => Linking.openURL(wa)}
-            />
-          ) : null
-        ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("clients.unreachable")} onPress={onPhone}>
-            <Chip kind="unreachable" label={t("clients.chip.noPhone")} />
           </Pressable>
-        )}
-      </View>
+          {/* V18: reachability, derived from the saved phone; tap to add one. */}
+          {client.phone ? (
+            wa ? (
+              <IconButton
+                icon={MessageCircle}
+                variant="whatsapp"
+                accessibilityLabel={t("clients.waTo", { name: client.name })}
+                onPress={() => Linking.openURL(wa)}
+              />
+            ) : null
+          ) : (
+            <Pressable accessibilityRole="button" accessibilityLabel={t("clients.unreachable")} onPress={onPhone}>
+              <Chip kind="unreachable" label={t("clients.chip.noPhone")} />
+            </Pressable>
+          )}
+        </View>
+      )}
     </ActionRow>
   );
 }
