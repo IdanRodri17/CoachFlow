@@ -126,7 +126,10 @@ function Chart({ data, width, height }: { data: ChartPoint[]; width: number; hei
           key={`d${i}`}
           x={mx(xAt(i))}
           y={height - 8}
-          textAnchor="middle"
+          // The newest point sits EDGE from the chart's edge: centered on it,
+          // its date ran past the card ("27.11" read ":7.11", P35). It hangs
+          // inward instead: from its point to the right in Hebrew, left in English.
+          textAnchor={n > 1 && i === n - 1 ? (rtl ? "start" : "end") : "middle"}
           fontSize={11}
           fontFamily={fonts.regular}
           fill={colors.smoke}
