@@ -287,14 +287,13 @@ export function Icon({
   mirror?: boolean;
 }) {
   const rtl = useRTL();
-  return (
-    <IconCmp
-      size={size}
-      color={color}
-      strokeWidth={strokeWidth}
-      style={mirror && rtl ? { transform: [{ scaleX: -1 }] } : undefined}
-    />
-  );
+  const glyph = <IconCmp size={size} color={color} strokeWidth={strokeWidth} />;
+  // The flip goes on a wrapper, not the icon: react-native-svg turns a style
+  // transform into a transform of the drawing, and on Android scaleX(-1)
+  // flips the drawing out of its own box. Every mirrored icon was invisible
+  // there: the back buttons, the row chevrons, the workout's exercise list,
+  // the move-a-day arrows (P30, found on the Android emulator).
+  return mirror && rtl ? <View style={{ transform: [{ scaleX: -1 }] }}>{glyph}</View> : glyph;
 }
 
 /** "No app": a phone with a slash, drawn from the reference's own path —
@@ -1493,7 +1492,17 @@ export function Sheet({
   const dir = layoutDirection();
   useTranslation();
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    // navigationBarTranslucent (Android): the sheet runs under the navigation
+    // bar like the screen behind it; without it a black band showed under
+    // every sheet (P36). Its paddingBottom already clears the bar.
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
       {/* A Modal is a new native root: the app's `direction` doesn't reach it. */}
       <View style={{ flex: 1, justifyContent: "flex-end", direction: dir }}>
         <Pressable
