@@ -56,6 +56,7 @@ import { useEffect } from "react";
 import { Alert, AppState, Platform, View } from "react-native";
 import { DefaultTheme, LocaleProvider, Stack, ThemeProvider, type Theme } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { Karantina_700Bold } from "@expo-google-fonts/karantina/700Bold";
 import { BarlowCondensed_600SemiBold } from "@expo-google-fonts/barlow-condensed/600SemiBold";
@@ -176,6 +177,11 @@ export default function RootLayout() {
             <AuthProvider>
               <LocaleProvider direction={dir}>
                 <ThemeProvider value={NAV_THEME}>
+                  {/* The app is light: dark status bar icons, always under the
+                      dark workout screen's "light". Without this base, closing a
+                      workout fell back to the platform default, white icons on
+                      Android, invisible on chalk until a restart (P33). */}
+                  <StatusBar style="dark" />
                   <Stack screenOptions={{ headerShown: false }} />
                 </ThemeProvider>
               </LocaleProvider>
