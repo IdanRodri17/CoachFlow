@@ -69,14 +69,16 @@ export default function TabsLayout() {
         name="clients"
         options={{ title: t("tabBar.clients"), headerShown: false, href: isTrainer ? undefined : null }}
       />
-      {/* Progress + Nutrition are client-only. */}
+      {/* Progress + Nutrition are client-only, and draw their own header too
+          (big title under the safe area): the tab header doubled the title
+          and pushed it down (P34, emulator). */}
       <Tabs.Screen
         name="progress"
-        options={{ title: t("tabs.progress"), href: isTrainer ? null : undefined }}
+        options={{ title: t("tabs.progress"), headerShown: false, href: isTrainer ? null : undefined }}
       />
       <Tabs.Screen
         name="nutrition"
-        options={{ title: t("tabs.nutrition"), href: isTrainer ? null : undefined }}
+        options={{ title: t("tabs.nutrition"), headerShown: false, href: isTrainer ? null : undefined }}
       />
       {/* Profile / Settings draws its own header too. */}
       <Tabs.Screen name="profile" options={{ title: t("tabs.profile"), headerShown: false }} />
