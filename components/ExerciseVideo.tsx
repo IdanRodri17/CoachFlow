@@ -13,6 +13,13 @@
 // starts the video in the app as soon as the player is ready, for the
 // posters that already took the tap (one tap plays it, not two). Both
 // players play inline.
+//
+// P32 (2026-11-29): the library's `play` prop never reached the player. It
+// posts JSON ({eventName}) while the page it loads (iframe_v2.html) only
+// understands plain strings, and on Android the WebView delivers messages to
+// `document`, where that page doesn't listen. So on Android the first tap only
+// loaded the player. Instead, a script injected into the page starts the video
+// itself as soon as YouTube's player is ready.
 
 import { useState } from "react";
 import { View } from "react-native";
@@ -21,6 +28,22 @@ import { WebView } from "react-native-webview";
 
 import { parseVideoUrl } from "@/lib/video";
 import { colors } from "@/components/ui";
+
+// Polls for the page's global `player` (iframe_v2.html declares it) until
+// YouTube has attached its methods, then plays. Gives up after ~15 s.
+const START_WHEN_READY = `(function () {
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries += 1;
+    if (typeof player !== "undefined" && player && typeof player.playVideo === "function") {
+      clearInterval(timer);
+      player.playVideo();
+    } else if (tries > 100) {
+      clearInterval(timer);
+    }
+  }, 150);
+})();
+true;`;
 
 export function ExerciseVideo({ url, autoPlay = false }: { url: string | null | undefined; autoPlay?: boolean }) {
   // The player needs a height in points: 16:9 of the width it's given.
@@ -35,7 +58,11 @@ export function ExerciseVideo({ url, autoPlay = false }: { url: string | null | 
       style={{ aspectRatio: 16 / 9, borderRadius: 20, overflow: "hidden", backgroundColor: colors.ink }}
     >
       {height == null ? null : source.provider === "youtube" ? (
-        <YoutubePlayer height={height} videoId={source.id} play={autoPlay} />
+        <YoutubePlayer
+          height={height}
+          videoId={source.id}
+          webViewProps={autoPlay ? { injectedJavaScript: START_WHEN_READY } : undefined}
+        />
       ) : (
         <WebView
           source={{ uri: `https://player.vimeo.com/video/${source.id}${autoPlay ? "?autoplay=1" : ""}` }}
