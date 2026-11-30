@@ -27,6 +27,12 @@
 // more roster clients (app and offline mixed) for one slot, and the screen
 // inserts one row per attendee (0035 session_group_id). No one-off name in a
 // group, and no "עד סוף החבילה": each attendee has their own package.
+//
+// P37 (2026-11-30, Idan): TimeChips' "שעה אחרת" picks any time with the
+// phone's own picker, so a note under the chips now says when the chosen time
+// is a booked minute (ember; booking it asks first) or less than an hour from
+// a session (gold; sessions take an hour, as the calendar assumes), with the
+// clients' names. It checks the chosen date only, as "תפוס" always has.
 
 import { useState, type ReactNode } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
@@ -36,8 +42,10 @@ import { useTranslation } from "react-i18next";
 import Calendar from "lucide-react-native/icons/calendar";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
 import Check from "lucide-react-native/icons/check";
+import Clock from "lucide-react-native/icons/clock";
 import PackageIcon from "lucide-react-native/icons/package";
 import Plus from "lucide-react-native/icons/plus";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import User from "lucide-react-native/icons/user";
 import Users from "lucide-react-native/icons/users";
 
@@ -45,7 +53,13 @@ import { qk } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { addDays, todayISO } from "@/lib/dates";
-import { expandScheduleDates, sessionsUntilPackageEnds, type PackageBalance, type ScheduleRepeat } from "@/lib/schedule";
+import {
+  expandScheduleDates,
+  sessionsUntilPackageEnds,
+  timeClash,
+  type PackageBalance,
+  type ScheduleRepeat,
+} from "@/lib/schedule";
 import type { RosterClient } from "@/lib/useRoster";
 import { DateChips } from "@/components/DateChips";
 import { TimeChips } from "@/components/TimeChips";
@@ -164,25 +178,41 @@ export function ScheduleForm({
   const quickDates = [0, 1, 2, 3].map((i) => addDays(today, i));
   const [showOtherDate, setShowOtherDate] = useState(!quickDates.includes(date));
 
-  // The trainer's sessions on the chosen day, for "תפוס" (under
-  // "scheduled-trainer", so every schedule change refreshes it).
+  // The trainer's sessions on the chosen day, for "תפוס" and the clash note
+  // (under "scheduled-trainer", so every schedule change refreshes it).
   const busy = useQuery({
     queryKey: qk.scheduledTrainer.day(date),
     enabled: !!session,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("scheduled_workouts")
-        .select("scheduled_time")
+        .select("scheduled_time, client_id, managed_client_id")
         .eq("trainer_id", session!.user.id)
         .eq("scheduled_date", date)
         .not("scheduled_time", "is", null);
       if (error) throw error;
-      return data.map((r) => (r.scheduled_time as string).slice(0, 5));
+      return data.map((r) => ({
+        time: (r.scheduled_time as string).slice(0, 5),
+        refId: r.client_id ?? r.managed_client_id,
+      }));
     },
   });
   // Editing: the session's own time isn't "booked" against itself.
   const ownTime = initial?.date === date && initial?.time ? initial.time.slice(0, 5) : null;
-  const busyTimes = (busy.data ?? []).filter((x) => x !== ownTime);
+  const booked = (busy.data ?? []).filter((b) => b.time !== ownTime);
+  const busyTimes = [...new Set(booked.map((b) => b.time))];
+  // P37: the chosen time against the day's sessions, an hour each as the
+  // calendar assumes: the same minute is "taken" (only the phone's picker can
+  // land there; its chip is "תפוס"), less than an hour away is "close".
+  const clash = time ? timeClash(time, busyTimes) : null;
+  const clashNames = clash
+    ? booked
+        .filter((b) => b.time === clash.time)
+        .map((b) => roster.find((c) => c.refId === b.refId)?.name)
+        .filter((name): name is string => !!name)
+        .map(firstName)
+        .join(", ")
+    : "";
 
   const counts = useQuery({
     queryKey: qk.templates.exerciseCounts,
@@ -273,14 +303,25 @@ export function ScheduleForm({
     // again (a note on yesterday's session shouldn't nag).
     const ownSlot = initial != null && initial.date === date && (initial.time ? initial.time.slice(0, 5) : null) === time;
     const past = date < today || (date === today && time != null && minutesOf(time) < localMinutesNow());
-    if (past && !ownSlot) {
-      Alert.alert(t("sessionForm.pastTitle"), t("sessionForm.pastBody"), [
+    const book = () => {
+      if (past && !ownSlot) {
+        Alert.alert(t("sessionForm.pastTitle"), t("sessionForm.pastBody"), [
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t("sessionForm.pastConfirm"), onPress: () => onSubmit(payload) },
+        ]);
+        return;
+      }
+      onSubmit(payload);
+    };
+    // P37: a second session at a booked minute needs a yes; "close" only notes it.
+    if (clash?.kind === "taken") {
+      Alert.alert(t("sessionForm.clashTitle"), t("sessionForm.clashBody", { time: clash.time }), [
         { text: t("common.cancel"), style: "cancel" },
-        { text: t("sessionForm.pastConfirm"), onPress: () => onSubmit(payload) },
+        { text: t("sessionForm.clashConfirm"), onPress: book },
       ]);
       return;
     }
-    onSubmit(payload);
+    book();
   }
 
   const inGroup = (c: ClientRef) => group.some((g) => g.kind === c.kind && g.refId === c.refId);
@@ -544,6 +585,33 @@ export function ScheduleForm({
             </View>
             {showOtherDate ? <DateChips value={date} onChange={setDate} /> : null}
             <TimeChips value={time} onChange={setTime} busy={busyTimes} />
+            {clash ? (
+              <View
+                accessibilityLiveRegion="polite"
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: 12,
+                  borderRadius: 14,
+                  backgroundColor: clash.kind === "taken" ? colors.emberSoft : colors.goldSoft,
+                }}
+              >
+                <Icon
+                  icon={clash.kind === "taken" ? TriangleAlert : Clock}
+                  size={18}
+                  color={clash.kind === "taken" ? colors.ember : colors.gold}
+                />
+                <AppText size={14} weight="medium" tone={clash.kind === "taken" ? "ember" : "gold"} style={{ flex: 1 }}>
+                  {[
+                    t(clash.kind === "taken" ? "sessionForm.clashTaken" : "sessionForm.clashClose", { time: clash.time }),
+                    clashNames,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </AppText>
+              </View>
+            ) : null}
           </View>
         </Section>
 

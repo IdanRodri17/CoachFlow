@@ -110,3 +110,30 @@ export function freeSlots(times: string[], fromMinutes = 0): FreeSlot[] {
   push(DAY_END_MINUTES);
   return slots;
 }
+
+// ---------------------------------------------------------------------------
+// Time clashes (P37): the schedule form's "תפוס" and "less than an hour" notes
+// ---------------------------------------------------------------------------
+
+export type TimeClash = {
+  /** "taken": a session starts at the same minute; "close": less than an hour apart. */
+  kind: "taken" | "close";
+  /** The booked session's start, "HH:MM". */
+  time: string;
+};
+
+/** How a new session at `time` sits against the day's booked starts ("HH:MM"
+ * or "HH:MM:SS"). Sessions are assumed to take an hour, as the calendar's free
+ * slots assume, so a start less than SESSION_MINUTES away overlaps; exactly an
+ * hour apart is back to back, which is fine. Reports the nearest booking (a
+ * same-minute one first, then the earlier of two equally near). */
+export function timeClash(time: string, booked: string[]): TimeClash | null {
+  const at = toMinutes(time);
+  let nearest: { gap: number; start: number } | null = null;
+  for (const start of booked.map(toMinutes).sort((a, b) => a - b)) {
+    const gap = Math.abs(start - at);
+    if (gap < SESSION_MINUTES && (!nearest || gap < nearest.gap)) nearest = { gap, start };
+  }
+  if (!nearest) return null;
+  return { kind: nearest.gap === 0 ? "taken" : "close", time: toTime(nearest.start) };
+}

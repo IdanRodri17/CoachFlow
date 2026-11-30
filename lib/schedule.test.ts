@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { expandScheduleDates, freeSlots, MAX_SERIES_SESSIONS, sessionsUntilPackageEnds } from "./schedule";
+import { expandScheduleDates, freeSlots, MAX_SERIES_SESSIONS, sessionsUntilPackageEnds, timeClash } from "./schedule";
 
 describe("expandScheduleDates", () => {
   it("is just the date without a repeat (or with no weekdays chosen)", () => {
@@ -105,5 +105,31 @@ describe("freeSlots (D24a)", () => {
       { start: "09:00", end: "12:00" },
       { start: "13:00", end: "21:00" },
     ]);
+  });
+});
+
+describe("timeClash (P37)", () => {
+  it("a session at the same minute is taken", () => {
+    expect(timeClash("09:00", ["09:00:00", "17:30"])).toEqual({ kind: "taken", time: "09:00" });
+    expect(timeClash("17:30", ["09:00", "17:30:00"])).toEqual({ kind: "taken", time: "17:30" });
+  });
+
+  it("less than an hour before or after is close; an hour apart is back to back", () => {
+    expect(timeClash("09:30", ["09:00"])).toEqual({ kind: "close", time: "09:00" });
+    expect(timeClash("08:15", ["09:00"])).toEqual({ kind: "close", time: "09:00" });
+    expect(timeClash("08:01", ["09:00"])).toEqual({ kind: "close", time: "09:00" });
+    expect(timeClash("08:00", ["09:00"])).toBeNull();
+    expect(timeClash("10:00", ["09:00"])).toBeNull();
+  });
+
+  it("reports the nearest booking, the same minute first, the earlier on a tie", () => {
+    expect(timeClash("09:40", ["09:00", "10:00"])).toEqual({ kind: "close", time: "10:00" });
+    expect(timeClash("09:30", ["10:00", "09:00"])).toEqual({ kind: "close", time: "09:00" });
+    expect(timeClash("09:00", ["08:30", "09:00", "09:15"])).toEqual({ kind: "taken", time: "09:00" });
+  });
+
+  it("nothing booked, or nothing within the hour, is no clash", () => {
+    expect(timeClash("12:00", [])).toBeNull();
+    expect(timeClash("12:00", ["07:00", "14:00", "21:00"])).toBeNull();
   });
 });
