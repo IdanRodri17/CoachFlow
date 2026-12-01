@@ -19,7 +19,9 @@
 // grid (today volt, the selected day ink) with a legend, then the day in the
 // Home's row style. Between timed sessions, gaps of an hour or more from
 // 07:00 to 21:00 show as "פנוי" rows whose "קביעה" opens the schedule form at
-// that date and time (lib/schedule.ts freeSlots). Tapping a session edits it
+// that date and time (lib/schedule.ts freeSlots). Since 2026-12-01 (Idan) only
+// sessions with the trainer count: a client's solo workout doesn't take the
+// trainer's time, so it can sit inside a "פנוי" row. Tapping a session edits it
 // (as before); swipe or long-press for edit / client card / mark done.
 //
 // V23 (Step 15): a group session's rows (0035 session_group_id) show as one
@@ -256,8 +258,15 @@ function ScheduleHomeScreenBody() {
         return open && minutesOf(lead(e).scheduled_time!) >= nowMin - NEXT_GRACE_MINUTES;
       })
     : undefined;
+  // Only sessions with the trainer take the trainer's time: a client's solo
+  // workout can sit inside a "פנוי" row (2026-12-01, Idan).
   const slots =
-    selectedDate < today ? [] : freeSlots(timed.map((e) => lead(e).scheduled_time!), isToday ? nowMin : 0);
+    selectedDate < today
+      ? []
+      : freeSlots(
+          timed.filter((e) => lead(e).with_trainer).map((e) => lead(e).scheduled_time!),
+          isToday ? nowMin : 0,
+        );
 
   // Sessions, groups and free slots in time order; untimed ones last.
   type Line = DayEntry<Workout> | { kind: "free"; slot: FreeSlot };

@@ -33,6 +33,9 @@
 // is a booked minute (ember; booking it asks first) or less than an hour from
 // a session (gold; sessions take an hour, as the calendar assumes), with the
 // clients' names. It checks the chosen date only, as "תפוס" always has.
+// 2026-12-01 (Idan): only sessions with the trainer hold the trainer's time.
+// A client's solo workout is never "תפוס" or in the note, and a new solo
+// workout shows neither, since the trainer isn't there.
 
 import { useState, type ReactNode } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
@@ -179,7 +182,8 @@ export function ScheduleForm({
   const [showOtherDate, setShowOtherDate] = useState(!quickDates.includes(date));
 
   // The trainer's sessions on the chosen day, for "תפוס" and the clash note
-  // (under "scheduled-trainer", so every schedule change refreshes it).
+  // (under "scheduled-trainer", so every schedule change refreshes it). Only
+  // sessions with the trainer: a client's solo workout doesn't take their time.
   const busy = useQuery({
     queryKey: qk.scheduledTrainer.day(date),
     enabled: !!session,
@@ -189,6 +193,7 @@ export function ScheduleForm({
         .select("scheduled_time, client_id, managed_client_id")
         .eq("trainer_id", session!.user.id)
         .eq("scheduled_date", date)
+        .eq("with_trainer", true)
         .not("scheduled_time", "is", null);
       if (error) throw error;
       return data.map((r) => ({
@@ -197,9 +202,12 @@ export function ScheduleForm({
       }));
     },
   });
-  // Editing: the session's own time isn't "booked" against itself.
-  const ownTime = initial?.date === date && initial?.time ? initial.time.slice(0, 5) : null;
-  const booked = (busy.data ?? []).filter((b) => b.time !== ownTime);
+  // Editing: the session's own time isn't "booked" against itself (a solo
+  // session's row isn't in the list, so there's nothing to leave out). A new
+  // solo workout is checked against nothing: the trainer isn't there.
+  const ownTime =
+    initial?.withTrainer !== false && initial?.date === date && initial?.time ? initial.time.slice(0, 5) : null;
+  const booked = withTrainer ? (busy.data ?? []).filter((b) => b.time !== ownTime) : [];
   const busyTimes = [...new Set(booked.map((b) => b.time))];
   // P37: the chosen time against the day's sessions, an hour each as the
   // calendar assumes: the same minute is "taken" (only the phone's picker can
