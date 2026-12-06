@@ -47,6 +47,14 @@
 // the mutation doesn't handle itself: no onError of its own, and no
 // meta.inlineError (the screen already prints mutation.error, through
 // friendlyError). Queries keep "online": they wait and refetch on reconnect.
+//
+// P38 (2026-12-06): KeyboardProvider (react-native-keyboard-controller)
+// tracks the keyboard for the kit's Sheet. A sheet is a Modal, a window of
+// its own, and React Native reports the keyboard only from the main window,
+// so on Android the keyboard hid every sheet with a text field. The provider
+// follows each Modal's window too. The app already draws edge to edge and
+// pads itself with safe-area insets, so both bars stay translucent and
+// edge-to-edge is kept. No keyboard preload: nothing flashes at launch.
 
 import "../global.css";
 // lib/i18n first, for its side effect; the named imports ride along.
@@ -67,6 +75,7 @@ import { IBMPlexSansHebrew_600SemiBold } from "@expo-google-fonts/ibm-plex-sans-
 import { IBMPlexSansHebrew_700Bold } from "@expo-google-fonts/ibm-plex-sans-hebrew/700Bold";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { focusManager, MutationCache, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
 import { useTranslation } from "react-i18next";
@@ -172,22 +181,24 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={{ flex: 1, direction: dir, backgroundColor: colors.chalk }}>
-        <SafeAreaProvider>
-          <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <LocaleProvider direction={dir}>
-                <ThemeProvider value={NAV_THEME}>
-                  {/* The app is light: dark status bar icons, always under the
-                      dark workout screen's "light". Without this base, closing a
-                      workout fell back to the platform default, white icons on
-                      Android, invisible on chalk until a restart (P33). */}
-                  <StatusBar style="dark" />
-                  <Stack screenOptions={{ headerShown: false }} />
-                </ThemeProvider>
-              </LocaleProvider>
-            </AuthProvider>
-          </QueryClientProvider>
-        </SafeAreaProvider>
+        <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge preload={false}>
+          <SafeAreaProvider>
+            <QueryClientProvider client={queryClient}>
+              <AuthProvider>
+                <LocaleProvider direction={dir}>
+                  <ThemeProvider value={NAV_THEME}>
+                    {/* The app is light: dark status bar icons, always under the
+                        dark workout screen's "light". Without this base, closing a
+                        workout fell back to the platform default, white icons on
+                        Android, invisible on chalk until a restart (P33). */}
+                    <StatusBar style="dark" />
+                    <Stack screenOptions={{ headerShown: false }} />
+                  </ThemeProvider>
+                </LocaleProvider>
+              </AuthProvider>
+            </QueryClientProvider>
+          </SafeAreaProvider>
+        </KeyboardProvider>
       </View>
     </GestureHandlerRootView>
   );

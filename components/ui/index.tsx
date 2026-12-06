@@ -31,9 +31,7 @@ import {
 } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable as RNPressable,
   StyleSheet,
   Text,
@@ -53,6 +51,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useTranslation } from "react-i18next";
 import Svg, { Path, Rect } from "react-native-svg";
 import type { LucideProps } from "lucide-react-native";
@@ -1491,10 +1490,24 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const dir = layoutDirection();
   useTranslation();
+  // The keyboard's height, from keyboard-controller (negative while open, 0
+  // when closed). It follows the Modal's own window, which React Native's
+  // keyboard events don't. While the keyboard is open the sheet's bottom
+  // padding grows to clear it, 12 above the keys (P38).
+  const restPadding = Math.max(34, insets.bottom + 12);
+  const keyboard = useReanimatedKeyboardAnimation();
+  const keyboardPadding = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(restPadding, 12 - keyboard.height.value),
+  }));
   return (
     // navigationBarTranslucent (Android): the sheet runs under the navigation
     // bar like the screen behind it; without it a black band showed under
-    // every sheet (P36). Its paddingBottom already clears the bar.
+    // every sheet (P36). Its paddingBottom already clears the bar. The flag
+    // also means Android never resizes the Modal for the keyboard (a store
+    // build forces it on anyway), so a sheet with a text field sat behind the
+    // keyboard until the padding above (P38). keyboard-controller's own
+    // KeyboardAvoidingView measured against the main window and lifted the
+    // sheet about twice too far, off the top of an Android 13 screen.
     <Modal
       visible={visible}
       transparent
@@ -1511,37 +1524,29 @@ export function Sheet({
           onPress={onClose}
           style={[StyleSheet.absoluteFill, { backgroundColor: dark ? "rgba(0,0,0,0.62)" : "rgba(19,20,22,0.46)" }]}
         />
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <Animated.View
-            entering={SlideInDown.duration(240)}
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: dark ? colors.iron2 : colors.paper,
-                paddingBottom: Math.max(34, insets.bottom + 12),
-              },
-            ]}
-          >
-            <View
-              style={{
-                width: 40,
-                height: 5,
-                borderRadius: 3,
-                alignSelf: "center",
-                backgroundColor: dark ? colors.ironLine : colors.lineStrong,
-              }}
-            />
-            {title ? (
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <AppText size={22} weight="semibold" lineHeight={29} tone={dark ? "bone" : "ink"} style={{ flex: 1 }}>
-                  {title}
-                </AppText>
-                <IconButton icon={X} accessibilityLabel={closeLabel} onPress={onClose} variant={dark ? "dark" : "soft"} />
-              </View>
-            ) : null}
-            {children}
-          </Animated.View>
-        </KeyboardAvoidingView>
+        <Animated.View
+          entering={SlideInDown.duration(240)}
+          style={[styles.sheet, { backgroundColor: dark ? colors.iron2 : colors.paper }, keyboardPadding]}
+        >
+          <View
+            style={{
+              width: 40,
+              height: 5,
+              borderRadius: 3,
+              alignSelf: "center",
+              backgroundColor: dark ? colors.ironLine : colors.lineStrong,
+            }}
+          />
+          {title ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <AppText size={22} weight="semibold" lineHeight={29} tone={dark ? "bone" : "ink"} style={{ flex: 1 }}>
+                {title}
+              </AppText>
+              <IconButton icon={X} accessibilityLabel={closeLabel} onPress={onClose} variant={dark ? "dark" : "soft"} />
+            </View>
+          ) : null}
+          {children}
+        </Animated.View>
       </View>
     </Modal>
   );
