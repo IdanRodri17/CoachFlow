@@ -28,6 +28,10 @@
 // id> (no scheduled session; 0047): it starts on the picker, and one with
 // nothing logged is dropped rather than saved. Whoever logged a finished
 // workout can edit it from its summary (EditWorkout).
+//
+// 2026-12-05: in trainer mode the set screen shows the client's limitations
+// from "חשוב לזכור" (components/ClientFacts.tsx). A client never sees the
+// trainer's lines.
 
 import { useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
@@ -44,6 +48,7 @@ import { useAuth } from "@/lib/auth";
 import { toDateString, todayISO } from "@/lib/dates";
 import { useWorkoutPrefs } from "@/lib/workoutPrefs";
 import { trainerFirstName, useMyTrainer } from "@/lib/useMyTrainer";
+import { useClientFacts } from "@/components/ClientFacts";
 import {
   clearSavedWorkout,
   loadAddedExercise,
@@ -230,6 +235,8 @@ function WorkoutMode({
   // components show neutral copy instead (trainerMode below).
   const trainerName = mode === "client" ? trainerFirstName(myTrainer.data) : null;
   const trainerMode = mode === "trainer";
+  const { facts } = useClientFacts(trainerMode ? { kind: subject.kind, refId: subject.id } : null);
+  const limits = facts.filter((f) => f.kind === "limit");
   const workoutTitle = data.title ?? t("workout.freeWorkout");
   const title = trainerMode && subjectName ? `${subjectName} · ${workoutTitle}` : workoutTitle;
   const session = useWorkoutSession({
@@ -449,6 +456,7 @@ function WorkoutMode({
           onDemo={demoUrl ? () => setSheet("demo") : undefined}
           onSwap={() => openAdjust("swap")}
           onSkip={() => openAdjust("skip")}
+          limits={limits}
         />
       ) : s.screen === "rest" ? (
         <RestView session={session} title={title} onMinimize={minimize} onOverview={() => setSheet("overview")} />

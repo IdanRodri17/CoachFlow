@@ -5,6 +5,10 @@
 // Presentational: everything comes from the session hook
 // (lib/useWorkoutSession.ts). Swap / skip / demo / overview are callbacks so
 // the screen that hosts this decides which sheet opens.
+//
+// 2026-12-05: in trainer mode the client's limitations from "חשוב לזכור"
+// (components/ClientFacts.tsx) stay under the header, so the weights are
+// picked with them in view.
 
 import { useState, type ComponentProps } from "react";
 import { InputAccessoryView, Keyboard, Platform, ScrollView, TextInput, View } from "react-native";
@@ -49,6 +53,9 @@ import {
   type IconComponent,
 } from "@/components/ui";
 
+import { FactLines } from "@/components/ClientFacts";
+import type { ClientFact } from "@/lib/clientFacts";
+
 import { WorkoutHeader } from "./WorkoutHeader";
 
 /** How long the volt "rest is over" banner stays after a rest ends. */
@@ -65,10 +72,13 @@ export function SetView({
   onDemo,
   onSwap,
   onSkip,
+  limits,
 }: {
   session: WorkoutSession;
   /** Workout (template) name for the header. */
   title: string;
+  /** Trainer mode: the client's limitation lines ("חשוב לזכור"). */
+  limits?: ClientFact[];
   /** The trainer's first name for the target line (rpc my_trainer), when known. */
   trainerName?: string | null;
   onMinimize: () => void;
@@ -113,6 +123,12 @@ export function SetView({
         }}
       >
         <WorkoutHeader state={s} now={now} title={title} onMinimize={onMinimize} onOverview={onOverview} />
+
+        {limits && limits.length > 0 ? (
+          <View style={{ backgroundColor: colors.iron3, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 }}>
+            <FactLines facts={limits} dark max={2} />
+          </View>
+        ) : null}
 
         {showRestOver ? (
           <View

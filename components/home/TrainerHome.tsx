@@ -3,7 +3,8 @@
 //
 // Top to bottom: date + greeting with the avatar (→ settings); the dark "הבא
 // בתור" card for the next timed session today (minutes until, client,
-// template, last effort/note, package left, WhatsApp + client card); "היום"
+// template, the client's "חשוב לזכור" lines (components/ClientFacts.tsx),
+// last effort/note, package left, WhatsApp + client card); "היום"
 // with every session today (WhatsApp per row, "סימון כבוצע" for offline
 // clients); "לתשומת לבך"; the month's money card (→ Money).
 //
@@ -52,6 +53,7 @@ import {
 import { InlineError } from "@/components/ui/ScreenState";
 
 import { clientContextQuery, todaySessionsQuery, type TodaySession } from "@/lib/queries";
+import { FactLines, useClientFacts } from "@/components/ClientFacts";
 
 import { AttentionFeed } from "./AttentionFeed";
 import { formatMoney, greetingKey, localMinutesNow, longDate, minutesOf, monthName, firstName } from "./format";
@@ -140,6 +142,7 @@ export function TrainerHome() {
     qk.money.all,
     qk.clientRisk.all,
     qk.clientContext.all,
+    qk.clientFacts.all,
     qk.templates.all,
   ]);
   const loadError = todays.error ?? roster.error ?? money.error;
@@ -370,6 +373,8 @@ function NextUpCard({
   // Last effort / note (app clients log their own) + the package balance —
   // the shared client context (lib/queries.ts), also on the client card.
   const context = useQuery(clientContextQuery(kind, refId));
+  // "חשוב לזכור": the trainer's own lines about this client, limitations first.
+  const { facts } = useClientFacts({ kind, refId });
 
   const until =
     minutesUntil <= 0
@@ -415,6 +420,8 @@ function NextUpCard({
           </AppText>
         </View>
       </View>
+
+      <FactLines facts={facts} dark max={3} />
 
       {effortLine || packageLine ? (
         <View style={{ backgroundColor: colors.iron3, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>

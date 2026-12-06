@@ -36,6 +36,10 @@
 // 2026-12-01 (Idan): only sessions with the trainer hold the trainer's time.
 // A client's solo workout is never "תפוס" or in the note, and a new solo
 // workout shows neither, since the trainer isn't there.
+//
+// 2026-12-05 (Idan): one picked client's "חשוב לזכור" lines (limitations
+// first, components/ClientFacts.tsx) show under the avatars, so the workout
+// is picked with them in view. Not for a group or a one-off name.
 
 import { useState, type ReactNode } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
@@ -66,11 +70,13 @@ import {
 import type { RosterClient } from "@/lib/useRoster";
 import { DateChips } from "@/components/DateChips";
 import { TimeChips } from "@/components/TimeChips";
+import { FactLines, useClientFacts } from "@/components/ClientFacts";
 import { firstName, localMinutesNow, minutesOf, shortDate, weekdayLetter } from "@/components/home/format";
 import {
   AppText,
   Avatar,
   Button,
+  Card,
   colors,
   Icon,
   Input,
@@ -234,6 +240,8 @@ export function ScheduleForm({
   });
 
   const usingNewName = showNewName && newName.trim().length > 0;
+  // "חשוב לזכור" for one picked roster client.
+  const { facts } = useClientFacts(!groupMode && selected && !usingNewName ? selected : null);
 
   // "Until the package ends": the picked client's package and the workouts
   // already scheduled for them from today on. Always refetched on open — a
@@ -493,6 +501,16 @@ export function ScheduleForm({
                 editable={!submitting}
                 accessibilityLabel={t("sessionForm.oneOffPlaceholder")}
               />
+            </View>
+          ) : null}
+          {facts.length > 0 ? (
+            <View style={{ paddingHorizontal: 20 }}>
+              <Card style={{ padding: 14, gap: 10 }}>
+                <AppText size={13} weight="medium" tone="smoke">
+                  {t("facts.title")}
+                </AppText>
+                <FactLines facts={facts} max={3} />
+              </Card>
             </View>
           ) : null}
         </Section>
