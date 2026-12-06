@@ -163,6 +163,11 @@ export const qk = {
     subject: (refId: Id) => ["client-notes", refId] as const,
   },
 
+  /** "חשוב לזכור" (0052): all of the trainer's lines, filtered per client in memory. */
+  clientFacts: {
+    all: ["client-facts"] as const,
+  },
+
   nutritionPlan: {
     all: ["nutrition-plan"] as const,
     subject: (kind: SubjectKind, refId: Id) => ["nutrition-plan", kind, refId] as const,

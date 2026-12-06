@@ -990,6 +990,33 @@
     "disclaimer": "General suggestions only — not medical or dietary advice.",
     "disclaimerName": "General suggestions only — not medical or dietary advice. {{name}} sees the same note."
   },
+  "facts": {
+    "title": "Keep in mind",
+    "onlyYou": "Only you see this",
+    "empty": "Injuries, limitations, what they enjoy. Shown whenever you schedule or run a session.",
+    "add": "Add",
+    "addTitle": "New line",
+    "editTitle": "Edit line",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete this line?",
+    "deleteMessage": "This can't be undone.",
+    "fromIntake": "From the questionnaire",
+    "more": "{{count}} more",
+    "hint": "Tap a line to edit it. Swipe or long-press: edit or delete.",
+    "lineLabel": "{{kind}}: {{body}}",
+    "kind": {
+      "limit": "Limitation",
+      "like": "Likes",
+      "note": "General"
+    },
+    "placeholder": {
+      "limit": "e.g. left knee, no jumping",
+      "like": "e.g. leg days",
+      "note": "e.g. trains before work"
+    }
+  },
   "clientCard": {
     "client": "No name",
     "workout": "Workout",

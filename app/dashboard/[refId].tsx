@@ -5,7 +5,9 @@
 // disambiguates (lib/useRoster.ts). Hero (avatar, name, since when, streak /
 // next-session / status chips), four quick actions (וואטסאפ · קביעה · הערה ·
 // תזונה), then a segmented סקירה · אימונים · הערות · פרטים:
-//   - סקירה: the package (segment meter, price, unpaid + "סימון כשולם"; "עריכה"
+//   - סקירה: "חשוב לזכור" (components/ClientFacts.tsx, both client kinds:
+//     the trainer's short lines about limitations and likes), the package
+//     (segment meter, price, unpaid + "סימון כשולם"; "עריכה"
 //     sets size and price and creates the row if there's none — an app client
 //     who joined by invite gets theirs here), the last workout from the shared
 //     client context (lib/queries.ts: effort, duration, sets, the client's note,
@@ -68,6 +70,7 @@ import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { ownWorkoutRouteId } from "@/lib/workoutSubject";
 import { useArchiveClient } from "@/lib/useArchiveClient";
 import { RenewPackageSheet } from "@/components/RenewPackageSheet";
+import { ClientFactsCard } from "@/components/ClientFacts";
 import { UnpaidSessionsSheet } from "@/components/UnpaidSessionsSheet";
 import { LineChart } from "@/components/LineChart";
 import { firstName, formatMoney, monthName, shortDate, weekdayLetter } from "@/components/home/format";
@@ -215,6 +218,7 @@ function ClientCardBody() {
     qk.package.all,
     qk.checkIns.all,
     qk.clientNotes.all,
+    qk.clientFacts.all,
     qk.scheduledTrainer.all,
     qk.roster.all,
   ]);
@@ -603,6 +607,9 @@ function ClientCardBody() {
     lastLogged != null &&
     (!lastOffline || toDateString(new Date(lastLogged.completedAt)) >= lastOffline.scheduled_date);
   const openSchedule = () => router.push({ pathname: "/schedule/new", params: { clientKind: kind, clientId: refId } });
+  // The questionnaire's injuries answer (client-written jsonb: strings only),
+  // offered on "חשוב לזכור" as a limitation line.
+  const intakeInjuries = typeof d.intake?.injuries === "string" ? (d.intake.injuries as string) : null;
 
   return (
     <ScrollView
@@ -737,6 +744,8 @@ function ClientCardBody() {
               {friendlyError(markComplete.error, t)}
             </AppText>
           ) : null}
+
+          <ClientFactsCard subject={{ kind, refId }} intakeInjuries={intakeInjuries} />
 
           <PackageCard
             kind={kind}

@@ -545,6 +545,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      // --- "חשוב לזכור": 0052_client_facts.sql (trainer-only, both client kinds) ---
+      client_facts: {
+        Row: {
+          id: string;
+          trainer_id: string;
+          client_id: string | null;
+          managed_client_id: string | null;
+          kind: "limit" | "like" | "note";
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          trainer_id?: string;
+          client_id?: string | null;
+          managed_client_id?: string | null;
+          kind?: "limit" | "like" | "note";
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          trainer_id?: string;
+          client_id?: string | null;
+          managed_client_id?: string | null;
+          kind?: "limit" | "like" | "note";
+          body?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       // --- V9: 0009_badges.sql ---
       badges: {
         Row: {

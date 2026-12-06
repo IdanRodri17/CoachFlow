@@ -11,6 +11,26 @@ import { queryOptions } from "@tanstack/react-query";
 import { qk } from "./queryKeys";
 import { supabase } from "./supabase";
 import type { Database } from "./database.types";
+import type { ClientFact } from "./clientFacts";
+
+/** "חשוב לזכור" (0052): every line the trainer keeps, about all their clients.
+ * RLS returns only the caller's own rows (a client gets none); screens pick
+ * one client's lines with lib/clientFacts.ts factsFor. A trainer keeps a
+ * handful per client, so one small list serves the client card, the Home,
+ * the schedule form and workout mode. */
+export function clientFactsQuery() {
+  return queryOptions({
+    queryKey: qk.clientFacts.all,
+    queryFn: async (): Promise<ClientFact[]> => {
+      const { data, error } = await supabase
+        .from("client_facts")
+        .select("id, client_id, managed_client_id, kind, body, created_at")
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
 
 export type AttentionItem = Database["public"]["Views"]["trainer_attention"]["Row"];
 
