@@ -12,6 +12,7 @@ import { qk } from "./queryKeys";
 import { supabase } from "./supabase";
 import type { Database } from "./database.types";
 import type { ClientFact } from "./clientFacts";
+import { subjectKeyOf, type FeedInsight } from "./insights/feed";
 
 /** "חשוב לזכור" (0052): every line the trainer keeps, about all their clients.
  * RLS returns only the caller's own rows (a client gets none); screens pick
@@ -56,6 +57,67 @@ export const attentionQuery = queryOptions({
     );
   },
 });
+
+/** I3: the open insights the nightly compute-insights wrote (0054), with the
+ * exercise's name for stall / overload_ready. RLS returns only the caller's
+ * rows (a client gets none); lib/insights/feed.ts merges them into the feed. */
+export const openInsightsQuery = queryOptions({
+  queryKey: qk.insights.open,
+  queryFn: async (): Promise<FeedInsight[]> => {
+    const { data, error } = await supabase
+      .from("client_insights")
+      .select("id, kind, client_id, managed_client_id, subject_ref, severity, message, computed_for, facts")
+      .eq("status", "open");
+    if (error) throw error;
+
+    const exerciseIds = [
+      ...new Set(
+        data
+          .map((r) => (r.facts && typeof r.facts === "object" && !Array.isArray(r.facts) ? r.facts.exercise_id : null))
+          .filter((id): id is string => typeof id === "string"),
+      ),
+    ];
+    const names = new Map<string, string>();
+    if (exerciseIds.length > 0) {
+      const ex = await supabase.from("exercises").select("id, name").in("id", exerciseIds);
+      if (ex.error) throw ex.error;
+      for (const e of ex.data) names.set(e.id, e.name);
+    }
+    return data.map((r) => {
+      const facts = r.facts && typeof r.facts === "object" && !Array.isArray(r.facts) ? r.facts : {};
+      const exId = typeof facts.exercise_id === "string" ? facts.exercise_id : null;
+      return { ...r, subject_key: subjectKeyOf(r), exercise_name: exId ? (names.get(exId) ?? null) : null };
+    });
+  },
+});
+
+/** I3: the trainer's answer to an insight. RLS (0054) lets only the owner
+ * move an open row to accepted or dismissed; every answer is kept, since the
+ * acceptance rate per kind is how a rule is judged. A row that is no longer
+ * open matches nothing, which is fine: it's already off the feed. */
+export async function decideInsight(id: string, status: "accepted" | "dismissed"): Promise<void> {
+  const { error } = await supabase
+    .from("client_insights")
+    .update({ status, decided_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "open");
+  if (error) throw error;
+}
+
+/** The template a muscle_gap's "להוסיף תרגיל" opens: the client's next
+ * scheduled workout's, else the last one they had. Null when they have none. */
+export async function insightTemplateFor(subject: { client_id: string | null; managed_client_id: string | null }, today: string) {
+  const base = () => {
+    const q = supabase.from("scheduled_workouts").select("template_id, scheduled_date").not("template_id", "is", null);
+    return subject.client_id ? q.eq("client_id", subject.client_id) : q.eq("managed_client_id", subject.managed_client_id ?? "");
+  };
+  const next = await base().eq("status", "scheduled").gte("scheduled_date", today).order("scheduled_date").limit(1);
+  if (next.error) throw next.error;
+  if (next.data[0]?.template_id) return next.data[0].template_id;
+  const last = await base().lte("scheduled_date", today).order("scheduled_date", { ascending: false }).limit(1);
+  if (last.error) throw last.error;
+  return last.data[0]?.template_id ?? null;
+}
 
 export type Owed = { count: number; amount: number };
 
