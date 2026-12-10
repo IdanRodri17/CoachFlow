@@ -11,6 +11,10 @@
 // one save button. The props and the payload are unchanged; thumbnail_url has
 // no field in the design, so an existing value is passed through untouched.
 //
+// I0 (docs/AI_INSIGHTS.md §5): the payload also carries muscle_key, the chip's
+// key, so insights can count sets per muscle. muscle_group keeps the label for
+// older builds and the screens that still read it.
+//
 // 2026-11-27 (Idan): the preview plays the video right here (ExerciseVideo)
 // instead of handing the link to iOS, which opened the YouTube app. A
 // recognized link is shown and saved short (youtu.be/ID, canonicalVideoUrl),
@@ -46,6 +50,8 @@ export type ExerciseInput = {
   name: string;
   description: string | null;
   muscle_group: string | null;
+  /** I0: the chip key (MUSCLE_KEYS); null when no group is set. */
+  muscle_key: MuscleKey | null;
   video_url: string | null;
   thumbnail_url: string | null;
   default_sets: number | null;
@@ -63,9 +69,9 @@ export type ExerciseFormInitial = {
   default_reps?: number | null;
 };
 
-/** The design's muscle-group chips. The DB keeps free text (the label in the
- * trainer's language, as before); these keys only drive the chips and the
- * list's filter. */
+/** The design's muscle-group chips. The DB keeps the label in the trainer's
+ * language in muscle_group, as before, and since I0 the key in muscle_key
+ * (0053); these keys also drive the chips and the list's filter. */
 export const MUSCLE_KEYS = ["legs", "glutes", "back", "chest", "shoulders", "arms", "core", "other"] as const;
 export type MuscleKey = (typeof MUSCLE_KEYS)[number];
 
@@ -139,6 +145,8 @@ export function ExerciseForm({
       name: name.trim(),
       description: nullable(description),
       muscle_group: muscleGroup,
+      // "אחר" with an empty field saves no group, so no key either.
+      muscle_key: muscleGroup === null ? null : muscle,
       video_url: nullable(canonicalVideoUrl(videoUrl)),
       thumbnail_url: initial?.thumbnail_url ?? null,
       default_sets: sets,
