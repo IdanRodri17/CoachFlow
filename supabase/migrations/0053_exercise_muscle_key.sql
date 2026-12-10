@@ -9,10 +9,12 @@
 -- HOW:
 --   * New nullable column with a check on the 8 keys. Older builds don't know
 --     it and keep working; ExerciseForm writes it from now on, next to the label.
---   * Backfill, in the spec's order:
---       1. a catalog copy takes its catalog row's key (catalog_slug);
---       2. otherwise the label is matched back to a key in either language
+--   * Backfill (Idan, 2026-12-10: label first, so what's counted is what the
+--     trainer sees on the chip; the spec had the catalog first):
+--       1. the label is matched back to a key in either language
 --          (exercise_catalog_label(), trimmed, case-insensitive);
+--       2. otherwise a catalog copy takes its catalog row's key (catalog_slug),
+--          e.g. a catalog exercise whose label the trainer cleared;
 --       3. otherwise it stays null (free text that isn't a chip label).
 --   * copy_catalog_to_trainer() (0051) now writes the key too, so new trainers'
 --     library and "ספרייה כללית" copies get it.
@@ -26,14 +28,7 @@ alter table public.exercises drop constraint if exists exercises_muscle_key_chec
 alter table public.exercises add constraint exercises_muscle_key_check
   check (muscle_key in ('legs', 'glutes', 'back', 'chest', 'shoulders', 'arms', 'core', 'other'));
 
--- 1. Catalog copies: the catalog's key.
-update public.exercises e
-set muscle_key = c.muscle_group
-from public.exercise_catalog c
-where e.catalog_slug = c.slug
-  and e.muscle_key is null;
-
--- 2. Everything else: the stored label, in Hebrew or English.
+-- 1. The stored label, in Hebrew or English.
 update public.exercises e
 set muscle_key = k.key
 from unnest(array['legs', 'glutes', 'back', 'chest', 'shoulders', 'arms', 'core', 'other']) as k(key)
@@ -43,6 +38,13 @@ where e.muscle_key is null
     lower(public.exercise_catalog_label(k.key, 'he')),
     lower(public.exercise_catalog_label(k.key, 'en'))
   );
+
+-- 2. Catalog copies the label didn't settle: the catalog's key.
+update public.exercises e
+set muscle_key = c.muscle_group
+from public.exercise_catalog c
+where e.catalog_slug = c.slug
+  and e.muscle_key is null;
 
 -- 3. No match: stays null.
 
