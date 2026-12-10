@@ -1141,6 +1141,19 @@
       "show": "Show",
       "hint": "Lists each unpaid session",
       "paid": "Paid"
+    },
+    "muscles": {
+      "title": "Muscles, last 14 days",
+      "front": "Front",
+      "back": "Back",
+      "none": "0 sets",
+      "low": "1–{{max}}",
+      "ok": "{{min}}+",
+      "hint": "Tap a muscle to see its sets and last day",
+      "detail_one": "{{muscle}}: 1 set · last {{date}}",
+      "detail_other": "{{muscle}}: {{count}} sets · last {{date}}",
+      "detailNone": "{{muscle}}: no sets in the last 14 days",
+      "summary": "Sets in the last 14 days: {{list}}"
     }
   },
   "whatsapp": {

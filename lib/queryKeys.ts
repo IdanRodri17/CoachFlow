@@ -162,6 +162,9 @@ export const qk = {
   clientContext: {
     all: ["client-context"] as const,
     subject: (kind: SubjectKind, refId: Id) => ["client-context", kind, refId] as const,
+    /** I4: working sets per muscle, last 14 days — the client card's muscle map.
+     * Under client-context so a finished workout refreshes it too. */
+    muscles: (kind: SubjectKind, refId: Id) => ["client-context", "muscles", kind, refId] as const,
   },
 
   clientNotes: {
