@@ -81,6 +81,9 @@ export type Database = {
           created_at: string;
           // 0051: the standard exercise this copy came from (null: the trainer's own).
           catalog_slug: string | null;
+          // 0053 (I0): the muscle group's chip key (legs, glutes, back, chest,
+          // shoulders, arms, core, other); null when unknown.
+          muscle_key: string | null;
         };
         Insert: {
           id?: string;
@@ -94,6 +97,7 @@ export type Database = {
           default_reps?: number | null;
           created_at?: string;
           catalog_slug?: string | null;
+          muscle_key?: string | null;
         };
         Update: {
           id?: string;
@@ -107,6 +111,7 @@ export type Database = {
           default_reps?: number | null;
           created_at?: string;
           catalog_slug?: string | null;
+          muscle_key?: string | null;
         };
         Relationships: [];
       };
