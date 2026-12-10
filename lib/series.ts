@@ -34,7 +34,23 @@ export type SeriesField = (typeof SERIES_FIELDS)[number];
 export type SeriesPatch = Partial<Pick<Row, SeriesField>>;
 
 /** The open workout, as the edit screen loaded it (before any edit). */
-export type SeriesMember = Pick<Row, "id" | "series_id" | "status" | "scheduled_date">;
+export type SeriesMember = Pick<
+  Row,
+  "id" | "series_id" | "status" | "scheduled_date" | "client_id" | "managed_client_id"
+>;
+
+// A repeating GROUP session puts every attendee's rows in the same series
+// (schedule/new.tsx), so a series write is always narrowed to the open row's
+// own client. Without this, "delete this and all following" from one client's
+// card deleted every other attendee's future sessions too.
+type Filterable<Q> = { eq(column: string, value: string): Q; is(column: string, value: null): Q };
+function sameClient<Q extends Filterable<Q>>(query: Q, row: SeriesMember): Q {
+  return row.client_id
+    ? query.eq("client_id", row.client_id)
+    : row.managed_client_id
+      ? query.eq("managed_client_id", row.managed_client_id)
+      : query.is("client_id", null);
+}
 
 /** The earliest date a series write may touch: the open workout's date, and never before today. */
 export function seriesFloor(fromDate: string, today: string = todayISO()): string {
@@ -85,13 +101,16 @@ export function assertSeriesPatch(patch: Record<string, unknown>): asserts patch
 /** Ids of the OTHER workouts in the series the scope question would affect. */
 export async function futureSiblings(db: Db, row: SeriesMember): Promise<string[]> {
   if (!row.series_id) return [];
-  const { data, error } = await db
-    .from("scheduled_workouts")
-    .select("id")
-    .eq("series_id", row.series_id)
-    .eq("status", "scheduled")
-    .gte("scheduled_date", seriesFloor(row.scheduled_date))
-    .neq("id", row.id);
+  const { data, error } = await sameClient(
+    db
+      .from("scheduled_workouts")
+      .select("id")
+      .eq("series_id", row.series_id)
+      .eq("status", "scheduled")
+      .gte("scheduled_date", seriesFloor(row.scheduled_date))
+      .neq("id", row.id),
+    row,
+  );
   if (error) throw error;
   return (data ?? []).map((r) => r.id);
 }
@@ -102,14 +121,16 @@ export async function futureSiblings(db: Db, row: SeriesMember): Promise<string[
 export async function applyToSeries(db: Db, row: SeriesMember, patch: SeriesPatch): Promise<number> {
   assertSeriesPatch(patch);
   if (!row.series_id || Object.keys(patch).length === 0) return 0;
-  const { data, error } = await db
-    .from("scheduled_workouts")
-    .update(patch)
-    .eq("series_id", row.series_id)
-    .eq("status", "scheduled")
-    .gte("scheduled_date", seriesFloor(row.scheduled_date))
-    .neq("id", row.id)
-    .select("id");
+  const { data, error } = await sameClient(
+    db
+      .from("scheduled_workouts")
+      .update(patch)
+      .eq("series_id", row.series_id)
+      .eq("status", "scheduled")
+      .gte("scheduled_date", seriesFloor(row.scheduled_date))
+      .neq("id", row.id),
+    row,
+  ).select("id");
   if (error) throw error;
   return data?.length ?? 0;
 }
@@ -117,13 +138,15 @@ export async function applyToSeries(db: Db, row: SeriesMember, patch: SeriesPatc
 /** Deletes the open workout and its future siblings. Returns how many rows went. */
 export async function deleteFromSeries(db: Db, row: SeriesMember): Promise<number> {
   if (!row.series_id) return 0;
-  const { data, error } = await db
-    .from("scheduled_workouts")
-    .delete()
-    .eq("series_id", row.series_id)
-    .eq("status", "scheduled")
-    .gte("scheduled_date", seriesFloor(row.scheduled_date))
-    .select("id");
+  const { data, error } = await sameClient(
+    db
+      .from("scheduled_workouts")
+      .delete()
+      .eq("series_id", row.series_id)
+      .eq("status", "scheduled")
+      .gte("scheduled_date", seriesFloor(row.scheduled_date)),
+    row,
+  ).select("id");
   if (error) throw error;
   return data?.length ?? 0;
 }

@@ -2,7 +2,7 @@
 //
 // Called directly from the app (trainer taps "Suggest" on a client's
 // Nutrition card) via supabase.functions.invoke. This function ONLY calls
-// Claude and returns the generated plan text — it never touches the database.
+// Claude and returns the generated plan text — it touches the database only for the daily cap (consume_ai_call, R9).
 // The app saves the result to nutrition_plans on "Save", through the
 // trainer's own RLS-protected session, exactly like every other write in
 // this app.
@@ -103,6 +103,12 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON body." }, 400);
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid JSON body." }, 400);
+  }
+  if (body.preferences != null && typeof body.preferences !== "string") {
+    return json({ error: "preferences must be text." }, 400);
+  }
   const { calories, protein_g, carbs_g, fat_g } = body;
   const locale: "he" | "en" = body.locale === "he" ? "he" : "en";
   if (
@@ -162,6 +168,11 @@ Deno.serve(async (req) => {
     // disclaimer missing. Reject it rather than letting the trainer save it.
     if (message.stop_reason === "max_tokens") {
       return json({ error: "The generated plan was cut off. Please try again." }, 502);
+    }
+    // A refusal (or any other unfinished stop) can return part of a plan
+    // without its mandated disclaimer line. Only a finished answer is saved.
+    if (message.stop_reason !== "end_turn") {
+      return json({ error: "No plan was generated. Please try again." }, 502);
     }
 
     let planMarkdown = "";

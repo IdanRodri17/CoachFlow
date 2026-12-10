@@ -21,6 +21,7 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import { supabase } from "@/lib/supabase";
 import { friendlyError } from "@/lib/friendlyError";
 import { profileComplete, useAuth } from "@/lib/auth";
+import { ScreenLoading } from "@/components/ui/ScreenState";
 import {
   AppText,
   Button,
@@ -38,7 +39,7 @@ import {
 type Role = "trainer" | "client";
 
 export default function OnboardingScreen() {
-  const { session, profile, profileError, refreshProfile } = useAuth();
+  const { loading, session, profile, profileError, refreshProfile } = useAuth();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [displayName, setDisplayName] = useState("");
@@ -50,6 +51,9 @@ export default function OnboardingScreen() {
 
   // No session? Back to sign-in. Already onboarded? Into the app. (After all hooks.)
   if (!session) return <Redirect href="/(auth)/sign-in" />;
+  // Until the profile has loaded we don't know whether this user is onboarded.
+  // (Not while saving: refreshProfile() reloads it and the form should stay.)
+  if (loading && !busy) return <ScreenLoading />;
   // A failed profile read mustn't reach Save (it would overwrite the real profile).
   if (profileComplete(profile) || (profileError && !profile)) return <Redirect href="/" />;
 

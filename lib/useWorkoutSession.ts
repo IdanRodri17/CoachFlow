@@ -451,7 +451,15 @@ export async function saveWorkout(
   await clearSavedWorkout(loggedBy, scheduledId);
 
   // Badges (V9) are the client's own — deterministic, from client_streaks.
-  if (mode === "client") await checkAndAwardBadges(subject.id);
+  // The workout is already saved: a failure here must not read as a failed
+  // save. Progress runs the same (idempotent) check when it loads.
+  if (mode === "client") {
+    try {
+      await checkAndAwardBadges(subject.id);
+    } catch (e) {
+      if (__DEV__) console.warn("[workout] badge check failed after save", e);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

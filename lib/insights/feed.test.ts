@@ -50,9 +50,22 @@ describe("mergeFeed", () => {
     expect(out.map((e) => e.key)).toEqual(["i-i1", "a-risk-m:m2-2026-12-09"]);
   });
 
+  it("a drop_off whose client trained since (no risk row) leaves the feed", () => {
+    const out = mergeFeed([att("risk", "c2")], [ins({ id: "old", kind: "drop_off", subject_key: "c1" })]);
+    expect(out.map((e) => e.key)).toEqual(["a-risk-c2-2026-12-09"]);
+  });
+
+  it("an answered drop_off keeps its client's risk row hidden, and isn't shown itself", () => {
+    const out = mergeFeed(
+      [att("risk", "c1"), att("risk", "c2")],
+      [ins({ id: "done", kind: "drop_off", subject_key: "c1", status: "accepted" })],
+    );
+    expect(out.map((e) => e.key)).toEqual(["a-risk-c2-2026-12-09"]);
+  });
+
   it("orders renewals, slipping clients, advice, then news", () => {
     const out = mergeFeed(
-      [att("pr", "c9"), att("package_low", "c8"), att("package_used_up", "c7"), att("adjustment", "c6")],
+      [att("pr", "c9"), att("package_low", "c8"), att("package_used_up", "c7"), att("adjustment", "c6"), att("risk", "c5")],
       [
         ins({ id: "ov", kind: "overload_ready", severity: 1 }),
         ins({ id: "gap", kind: "muscle_gap" }),

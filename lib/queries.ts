@@ -6,7 +6,7 @@
 // queryOptions({ queryKey, queryFn }) and every screen imports it instead of
 // re-writing the select.
 
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { qk } from "./queryKeys";
 import { supabase } from "./supabase";
@@ -66,8 +66,10 @@ export const openInsightsQuery = queryOptions({
   queryFn: async (): Promise<FeedInsight[]> => {
     const { data, error } = await supabase
       .from("client_insights")
-      .select("id, kind, client_id, managed_client_id, subject_ref, severity, message, computed_for, facts")
-      .eq("status", "open");
+      .select("id, kind, client_id, managed_client_id, subject_ref, severity, message, computed_for, facts, status")
+      // Open insights, plus drop_offs answered in the last week: mergeFeed
+      // uses those only to keep that client's risk row from coming back.
+      .or(`status.eq.open,and(kind.eq.drop_off,decided_at.gte.${new Date(Date.now() - 7 * 86_400_000).toISOString()})`);
     if (error) throw error;
 
     const exerciseIds = [
@@ -363,4 +365,23 @@ export function clientContextQuery(kind: "app" | "managed", refId: string) {
       };
     },
   });
+}
+
+/** Everything a completed (or un-completed) session moves: the schedule, the
+ * package balance, money, the at-risk list, the streak, the client card and
+ * Home's next-up context. One list, so the calendar, Home and the group sheet
+ * refresh the same things (they used to differ, and the client card showed an
+ * old package balance after "סימון כבוצע"). */
+export function invalidateAfterCompletion(queryClient: QueryClient): void {
+  for (const queryKey of [
+    qk.scheduledTrainer.all,
+    qk.package.all,
+    qk.money.all,
+    qk.clientRisk.all,
+    qk.clientStreak.all,
+    qk.clientDetail.all,
+    qk.clientContext.all,
+  ]) {
+    queryClient.invalidateQueries({ queryKey });
+  }
 }

@@ -96,11 +96,14 @@ function EditTemplateScreenBody() {
       if (tErr) throw tErr;
 
       // Replace the exercise rows (handles reorder/add/remove in one go).
-      const { error: delErr } = await supabase
+      // New rows first, old ones only after they're in: deleting first left
+      // the template with no exercises whenever the insert failed (offline,
+      // a dropped request), and every session using it opened empty.
+      const { data: oldRows, error: oldErr } = await supabase
         .from("template_exercises")
-        .delete()
+        .select("id")
         .eq("template_id", id);
-      if (delErr) throw delErr;
+      if (oldErr) throw oldErr;
 
       const rows = input.items.map((it, index) => ({
         template_id: id,
@@ -113,6 +116,12 @@ function EditTemplateScreenBody() {
       }));
       const { error: insErr } = await supabase.from("template_exercises").insert(rows);
       if (insErr) throw insErr;
+
+      const oldIds = (oldRows ?? []).map((r) => r.id);
+      if (oldIds.length > 0) {
+        const { error: delErr } = await supabase.from("template_exercises").delete().in("id", oldIds);
+        if (delErr) throw delErr;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: qk.templates.all });

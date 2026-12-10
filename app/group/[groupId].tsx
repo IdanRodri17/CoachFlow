@@ -22,6 +22,7 @@ import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import User from "lucide-react-native/icons/user";
 
+import { invalidateAfterCompletion } from "@/lib/queries";
 import { qk } from "@/lib/queryKeys";
 import { errorKind, friendlyError } from "@/lib/friendlyError";
 import { InlineError } from "@/components/ui/ScreenState";
@@ -85,15 +86,7 @@ function GroupAttendanceBody() {
   const refresh = usePullToRefresh([qk.scheduledTrainer.all, qk.roster.all]);
 
   // Attendance moves packages, money, streaks and risk, like "סימון כבוצע".
-  const afterChange = () => {
-    queryClient.invalidateQueries({ queryKey: qk.scheduledTrainer.all });
-    queryClient.invalidateQueries({ queryKey: qk.package.all });
-    queryClient.invalidateQueries({ queryKey: qk.money.all });
-    queryClient.invalidateQueries({ queryKey: qk.clientRisk.all });
-    queryClient.invalidateQueries({ queryKey: qk.clientStreak.all });
-    queryClient.invalidateQueries({ queryKey: qk.clientDetail.all });
-    queryClient.invalidateQueries({ queryKey: qk.clientContext.all });
-  };
+  const afterChange = () => invalidateAfterCompletion(queryClient);
   const setPresent = useMutation({
     meta: { inlineError: true },
     mutationFn: async ({ id, present }: { id: string; present: boolean }) => {

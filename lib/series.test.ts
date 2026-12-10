@@ -26,7 +26,7 @@ type Call = [method: string, ...args: unknown[]];
 function fakeDb(rows: { id: string }[] = []) {
   const calls: Call[] = [];
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "update", "delete", "eq", "neq", "gte"]) {
+  for (const method of ["select", "update", "delete", "eq", "neq", "gte", "is"]) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
       return builder;
@@ -47,6 +47,8 @@ const member = (over: Partial<SeriesMember> = {}): SeriesMember => ({
   series_id: "series-1",
   status: "scheduled",
   scheduled_date: addDays(TODAY, 3),
+  client_id: "client-1",
+  managed_client_id: null,
   ...over,
 });
 
@@ -123,6 +125,7 @@ describe("series queries only touch scheduled rows from today on", () => {
       ["eq", "status", "scheduled"],
       ["gte", "scheduled_date", row.scheduled_date],
       ["neq", "id", "open"],
+      ["eq", "client_id", "client-1"],
     ]);
   });
 
@@ -165,7 +168,19 @@ describe("series queries only touch scheduled rows from today on", () => {
       ["eq", "series_id", "series-1"],
       ["eq", "status", "scheduled"],
       ["gte", "scheduled_date", row.scheduled_date],
+      ["eq", "client_id", "client-1"],
       ["select", "id"],
     ]);
+  });
+
+  it("a repeating group shares one series: writes stay on the open row's own client", async () => {
+    const offline = fakeDb([{ id: "open" }]);
+    await deleteFromSeries(offline.db, member({ client_id: null, managed_client_id: "mc-7" }));
+    expect(offline.calls).toContainEqual(["eq", "managed_client_id", "mc-7"]);
+    expect(offline.calls).not.toContainEqual(["eq", "client_id", "client-1"]);
+
+    const app = fakeDb([{ id: "a" }]);
+    await applyToSeries(app.db, member(), { notes: "x" });
+    expect(app.calls).toContainEqual(["eq", "client_id", "client-1"]);
   });
 });

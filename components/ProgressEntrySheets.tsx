@@ -150,7 +150,12 @@ function WeighInForm({
         measurements: Object.keys(measurements).length > 0 ? measurements : null,
         photo_url: photoPath,
       });
-      if (insErr) throw insErr;
+      if (insErr) {
+        // Don't leave a body photo on the server that no entry points to:
+        // every retry would upload another copy. Best effort.
+        if (photoPath) await supabase.storage.from("progress-photos").remove([photoPath]);
+        throw insErr;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: qk.clientDetail.subject(subject.kind, subject.id) });

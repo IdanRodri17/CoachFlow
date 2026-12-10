@@ -61,6 +61,10 @@ export const OVERLOAD_SMALL_STEP_MUSCLES: readonly MuscleKey[] = ["arms", "shoul
 export const MAX_INSIGHTS_PER_SUBJECT = 3;
 /** A dismissed insight isn't raised again for the same fact for this long. */
 export const DISMISS_COOLDOWN_DAYS = 21;
+/** An accepted insight (the trainer acted on it) isn't raised again for this
+ * long: the action needs time to show, and the same card the next morning
+ * reads as if the tap did nothing. */
+export const ACCEPT_COOLDOWN_DAYS = 7;
 
 /** Higher first. Ties keep KIND_ORDER. */
 export const SEVERITY: Record<InsightKind, number> = {
@@ -129,8 +133,10 @@ export type InsightCandidate = {
 export type DismissedInsight = {
   kind: InsightKind;
   subjectRef: string | null;
-  /** Local day it was dismissed, "YYYY-MM-DD". */
+  /** Local day it was decided, "YYYY-MM-DD". */
   decidedOn: string;
+  /** How it was decided. Missing = dismissed. */
+  status?: "dismissed" | "accepted";
 };
 
 // ---------------------------------------------------------------------------
@@ -392,7 +398,8 @@ export function selectInsights(
       (d) =>
         d.kind === c.kind &&
         d.subjectRef === c.subjectRef &&
-        daysBetween(opts.today, d.decidedOn) < DISMISS_COOLDOWN_DAYS,
+        daysBetween(opts.today, d.decidedOn) <
+          (d.status === "accepted" ? ACCEPT_COOLDOWN_DAYS : DISMISS_COOLDOWN_DAYS),
     );
   const firstPerKind = new Map<InsightKind, InsightCandidate>();
   for (const c of candidates) {

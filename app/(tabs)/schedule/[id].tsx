@@ -143,6 +143,8 @@ function EditScheduleScreenBody() {
           series_id: data.series_id,
           status: data.status,
           scheduled_date: data.scheduled_date,
+          client_id: data.client_id,
+          managed_client_id: data.managed_client_id,
           scheduled_time: data.scheduled_time,
           template_id: data.template_id,
           notes: data.notes,
