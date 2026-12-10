@@ -130,6 +130,12 @@ create table public.client_insights (
   - It is capped with `consume_ai_call` and opens `buildWhatsAppLink` pre-filled.
   - The copy avoids the client's gender, as `AttentionFeed` already does.
 - **Consent:** a trainer setting, "AI insights", off until the consent screen is accepted. The screen names Anthropic as the provider and lists what is sent. Without consent the rules still run and show template text, so no third-party sharing happens.
+- **As built in I5 (2026-12-10):**
+  - Structured outputs (`output_config.format` with a JSON schema) instead of a forced `emit_insight` tool: same guarantee with less code, and the Sonnet model used for I6 drafts rejects a forced `tool_choice`.
+  - No `why_short`: the "why" line is built from `facts` in the app (`lib/insights/feed.ts`), so the model can't get it wrong.
+  - The window lengths (14, 28, 35 days; 2 or 3 sessions) count as allowed numbers next to the facts.
+  - Consent is `profiles.ai_insights_consent_at` (0055), switched in Settings only, with no popup at launch. Nightly calls don't use `consume_ai_call`; they're capped at 40 per trainer and 300 per run, with a 90-second budget.
+  - Code: `supabase/functions/_shared/insights/phrasing.ts` (prompt, schema, checks; tested in `lib/insights/phrasing.test.ts`) and `supabase/functions/compute-insights/phrase.ts` (the calls).
 
 ## 7. UI
 

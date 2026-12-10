@@ -34,6 +34,7 @@ import Dumbbell from "lucide-react-native/icons/dumbbell";
 import LogOut from "lucide-react-native/icons/log-out";
 import Pencil from "lucide-react-native/icons/pencil";
 import Share from "lucide-react-native/icons/share";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import Sun from "lucide-react-native/icons/sun";
 import Timer from "lucide-react-native/icons/timer";
 import Trash from "lucide-react-native/icons/trash";
@@ -159,6 +160,28 @@ export default function ProfileScreen() {
     onMutate: (on) => patchProfile({ sms_reminders_enabled: on }),
     onError: (e, on) => {
       patchProfile({ sms_reminders_enabled: !on });
+      Alert.alert(t("error.title"), friendlyError(e, t));
+    },
+  });
+
+  // I5: the trainer's opt-in for AI wording of insights (0055). Turning it on
+  // opens the consent sheet first (it names Anthropic and lists what is
+  // sent); only "Turn on" there sets the stamp. Turning it off clears it at
+  // once. Flipped in place, put back if the write fails.
+  const aiConsent = !!profile?.ai_insights_consent_at;
+  const [aiSheet, setAiSheet] = useState(false);
+  const setAiConsent = useMutation({
+    mutationFn: async (at: string | null) => {
+      const { error } = await supabase.from("profiles").update({ ai_insights_consent_at: at }).eq("id", userId);
+      if (error) throw error;
+    },
+    onMutate: (at) => {
+      const before = profile?.ai_insights_consent_at ?? null;
+      patchProfile({ ai_insights_consent_at: at });
+      return { before };
+    },
+    onError: (e, _at, ctx) => {
+      patchProfile({ ai_insights_consent_at: ctx?.before ?? null });
       Alert.alert(t("error.title"), friendlyError(e, t));
     },
   });
@@ -425,6 +448,25 @@ export default function ProfileScreen() {
               </ListCard>
             </View>
 
+            <View style={{ gap: 8 }}>
+              <GroupLabel>{t("settings.aiGroup")}</GroupLabel>
+              <ListCard inset={16} padded>
+                <ListRow
+                  density="setting"
+                  leading={<Icon icon={Sparkles} size={22} />}
+                  title={t("settings.aiInsights")}
+                  subtitle={t(aiConsent ? "settings.aiInsightsOnHint" : "settings.aiInsightsOffHint")}
+                  trailing={
+                    <Toggle
+                      value={aiConsent}
+                      onValueChange={(v) => (v ? setAiSheet(true) : setAiConsent.mutate(null))}
+                      accessibilityLabel={t("settings.aiInsights")}
+                    />
+                  }
+                />
+              </ListCard>
+            </View>
+
             {language}
             {account}
 
@@ -490,6 +532,31 @@ export default function ProfileScreen() {
           </AppText>
         ) : null}
         <Button label={t("settings.save")} size={56} block loading={saveField.isPending} disabled={!canSave} onPress={save} />
+      </Sheet>
+
+      <Sheet visible={aiSheet} onClose={() => setAiSheet(false)} closeLabel={t("common.cancel")} title={t("settings.aiSheetTitle")}>
+        <AppText size={15} lineHeight={22}>
+          {t("settings.aiSheetBody")}
+        </AppText>
+        <View style={{ gap: 6 }}>
+          {(["aiSheetSent1", "aiSheetSent2", "aiSheetSent3"] as const).map((k) => (
+            <AppText key={k} size={15} lineHeight={22}>
+              {`• ${t(`settings.${k}`)}`}
+            </AppText>
+          ))}
+        </View>
+        <AppText size={14} tone="graphite" lineHeight={20}>
+          {t("settings.aiSheetNever")}
+        </AppText>
+        <Button
+          label={t("settings.aiSheetAccept")}
+          size={56}
+          block
+          onPress={() => {
+            setAiSheet(false);
+            setAiConsent.mutate(new Date().toISOString());
+          }}
+        />
       </Sheet>
     </View>
   );
