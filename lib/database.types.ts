@@ -33,6 +33,8 @@ export type Database = {
           business_name: string | null;
           // B4 (0028): client opt-out for SMS reminders; default on.
           sms_reminders_enabled: boolean;
+          // I5 (0055): trainer opt-in for AI phrasing of insights; null = off.
+          ai_insights_consent_at: string | null;
         };
         Insert: {
           id: string;
@@ -48,6 +50,7 @@ export type Database = {
           default_price_per_session?: number | null;
           business_name?: string | null;
           sms_reminders_enabled?: boolean;
+          ai_insights_consent_at?: string | null;
         };
         Update: {
           id?: string;
@@ -63,6 +66,7 @@ export type Database = {
           default_price_per_session?: number | null;
           business_name?: string | null;
           sms_reminders_enabled?: boolean;
+          ai_insights_consent_at?: string | null;
         };
         Relationships: [];
       };

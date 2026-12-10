@@ -871,7 +871,18 @@
     "trainedBy": "Training with {{name}} · since {{date}}",
     "reminders": "Reminders",
     "smsReminders": "Workout reminders by SMS",
-    "smsRemindersHint": "The day before and on the morning of a workout"
+    "smsRemindersHint": "The day before and on the morning of a workout",
+    "aiGroup": "AI insights",
+    "aiInsights": "Word insights with AI",
+    "aiInsightsOffHint": "Off · insights use fixed wording",
+    "aiInsightsOnHint": "On · Anthropic's Claude words your insights",
+    "aiSheetTitle": "Word insights with AI",
+    "aiSheetBody": "Every night CoachFlow checks your clients' training and shows you insights. With this on, the wording is written by Claude, a model made by Anthropic, so this data is sent to Anthropic:",
+    "aiSheetSent1": "The kind of insight and its numbers (sets, weights, days)",
+    "aiSheetSent2": "Up to 15 exercise names from your library",
+    "aiSheetSent3": "The client's \"Limitation\" lines from \"Keep in mind\"",
+    "aiSheetNever": "Never sent: the client's name, phone or email. You can turn this off at any time, and insights go back to the fixed wording.",
+    "aiSheetAccept": "Agree and turn on"
   },
   "sessionForm": {
     "pastTitle": "This time has passed",

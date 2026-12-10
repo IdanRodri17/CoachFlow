@@ -1,6 +1,6 @@
-// supabase/functions/compute-insights/index.ts — AI Insights step I2
-// (docs/AI_INSIGHTS.md §2.3, §4, §5): the nightly job that writes
-// client_insights (0054). Rules only, no LLM yet (that's I5).
+// supabase/functions/compute-insights/index.ts — AI Insights steps I2 + I5
+// (docs/AI_INSIGHTS.md §2.3, §4, §5, §6): the nightly job that writes
+// client_insights (0054). The rules decide everything; the LLM only words it.
 //
 // For every trainer's active (non-archived) client, app or managed:
 //   1. expire open insights older than 7 days;
@@ -9,10 +9,12 @@
 //      exercise's muscle_key and the template's target_reps;
 //   3. run the pure rules (../_shared/insights/rules.ts) with the subject's
 //      client_risk row, package and recent dismissals;
-//   4. insert what's new, skipping a kind that already has an open insight
+//   4. word the new rows with the LLM, only for trainers who opted in
+//      (./phrase.ts; I5). Any failure leaves a row on its locale template;
+//   5. insert what's new, skipping a kind that already has an open insight
 //      for that subject (one open per kind, §4).
-// Idempotent: a second run on the same local day adds nothing (step 4, and
-// 0054's unique index behind it).
+// Idempotent: a second run on the same local day adds nothing (step 5, and
+// 0054's unique index behind it), and so calls the model for nothing.
 //
 // Dates: every day is Asia/Jerusalem, like client_risk and trainer_attention.
 //
@@ -22,8 +24,11 @@
 // and pg_net sends no Authorization header:
 //   npx supabase functions deploy compute-insights --no-verify-jwt --project-ref <ref>
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are injected automatically.
+// ANTHROPIC_API_KEY is the secret nutrition-suggest already uses; without it
+// step 4 is skipped and every row keeps its template.
 //
-// Response: a JSON summary (subjects, inserted, skipped_open, expired).
+// Response: a JSON summary (subjects, inserted, skipped_open, expired, and
+// phrasing: consenting_trainers / attempted / phrased / failed).
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -35,6 +40,7 @@ import {
   type RiskEntry,
   type WorkoutEntry,
 } from "../_shared/insights/rules.ts";
+import { phraseInsights, type NewInsight, type PhraseSummary } from "./phrase.ts";
 
 const TIME_ZONE = "Asia/Jerusalem";
 /** How far back history goes; stall compares with sessions before the last 3. */
@@ -139,7 +145,7 @@ async function run(supabase: SupabaseClient) {
     ...appClients.map((r) => ({ trainerId: r.trainer_id, clientId: r.client_id, managedClientId: null })),
     ...managedClients.map((r) => ({ trainerId: r.trainer_id, clientId: null, managedClientId: r.id })),
   ];
-  if (subjects.length === 0) return { today, subjects: 0, inserted: 0, skipped_open: 0, expired: expired?.length ?? 0 };
+  if (subjects.length === 0) return { today, subjects: 0, inserted: 0, skipped_open: 0, expired: expired?.length ?? 0, phrasing: null };
 
   // Their workouts, sets, exercises and template targets.
   const appIds = [...new Set(appClients.map((r) => r.client_id))];
@@ -249,8 +255,8 @@ async function run(supabase: SupabaseClient) {
     }
   }
 
-  // 3 + 4. Rules, then insert what's new.
-  const rows: Record<string, unknown>[] = [];
+  // 3. Rules.
+  const rows: NewInsight[] = [];
   let skippedOpen = 0;
   for (const s of subjects) {
     const subjectKey = keyOf(s);
@@ -285,6 +291,21 @@ async function run(supabase: SupabaseClient) {
     }
   }
 
+  // 4. Wording, for trainers who opted in. Never fails the run.
+  let phrasing: PhraseSummary | { error: string } | null = null;
+  try {
+    phrasing = await phraseInsights(supabase, rows);
+  } catch (e) {
+    for (const r of rows) {
+      r.message = null;
+      r.suggested_exercise_id = null;
+      r.model = null;
+    }
+    phrasing = { error: e instanceof Error ? e.message : String(e) };
+  }
+
+  // 5. Insert what's new.
+
   // A batch insert fails whole on one duplicate (a second run racing this
   // one); then fall back to one row at a time and skip the duplicates.
   let inserted = 0;
@@ -302,7 +323,7 @@ async function run(supabase: SupabaseClient) {
     }
   }
 
-  return { today, subjects: subjects.length, inserted, skipped_open: skippedOpen, expired: expired?.length ?? 0 };
+  return { today, subjects: subjects.length, inserted, skipped_open: skippedOpen, expired: expired?.length ?? 0, phrasing };
 }
 
 Deno.serve(async (req) => {
