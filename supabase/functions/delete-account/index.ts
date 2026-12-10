@@ -47,7 +47,19 @@ async function removeOwnedPhotos(admin: SupabaseClient, userId: string): Promise
     .eq("trainer_id", userId);
   if (error) throw error;
 
-  const folders = [userId, ...(managed ?? []).map((m) => m.id as string)];
+  // Defence in depth (0056): never treat a folder as an offline client's when
+  // its name is a real account's id. That folder holds the account's own photos.
+  const managedIds = (managed ?? []).map((m) => m.id as string);
+  let foreign = new Set<string>();
+  if (managedIds.length > 0) {
+    const { data: accounts, error: accErr } = await admin
+      .from("profiles")
+      .select("id")
+      .in("id", managedIds);
+    if (accErr) throw accErr;
+    foreign = new Set((accounts ?? []).map((a) => a.id as string));
+  }
+  const folders = [userId, ...managedIds.filter((id) => !foreign.has(id))];
   for (const folder of folders) {
     let emptied = false;
     for (let pass = 0; pass < MAX_PASSES; pass++) {
