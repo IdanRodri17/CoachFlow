@@ -581,6 +581,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      // --- 0054 (I2): AI insights. Trainer-only; the app updates status / decided_at only. ---
+      client_insights: {
+        Row: {
+          id: string;
+          trainer_id: string;
+          client_id: string | null;
+          managed_client_id: string | null;
+          kind: "muscle_gap" | "stall" | "overload_ready" | "drop_off";
+          /** muscle_key, "push_pull", exercise id or risk reason: what it's about. */
+          subject_ref: string | null;
+          severity: number;
+          /** The computed numbers (supabase/functions/_shared/insights/rules.ts). */
+          facts: Json;
+          /** LLM text (I5); null → the locale template. */
+          message: string | null;
+          suggested_exercise_id: string | null;
+          model: string | null;
+          computed_for: string;
+          status: "open" | "accepted" | "dismissed" | "expired";
+          decided_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          trainer_id: string;
+          client_id?: string | null;
+          managed_client_id?: string | null;
+          kind: "muscle_gap" | "stall" | "overload_ready" | "drop_off";
+          subject_ref?: string | null;
+          severity?: number;
+          facts: Json;
+          message?: string | null;
+          suggested_exercise_id?: string | null;
+          model?: string | null;
+          computed_for: string;
+          status?: "open" | "accepted" | "dismissed" | "expired";
+          decided_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          status?: "open" | "accepted" | "dismissed" | "expired";
+          decided_at?: string | null;
+        };
+        Relationships: [];
+      };
       // --- V9: 0009_badges.sql ---
       badges: {
         Row: {
