@@ -1219,6 +1219,22 @@
       "left_one": "1 session left in the package",
       "left_other": "{{count}} sessions left in the package",
       "leftNone": "Package used up"
+    },
+    "draft": {
+      "button": "Personal draft",
+      "title": "Personal draft for {{name}}",
+      "tone": {
+        "warm": "Warm",
+        "brief": "Brief",
+        "light": "Light"
+      },
+      "writing": "Writing a draft…",
+      "send": "Open in WhatsApp",
+      "note": {
+        "ai": "Written with AI. Read it over before you send it.",
+        "limit": "Today's AI limit is used up, so this is the usual text.",
+        "failed": "We couldn't write a draft, so this is the usual text."
+      }
     }
   }
 }

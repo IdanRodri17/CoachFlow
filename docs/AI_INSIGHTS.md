@@ -136,6 +136,11 @@ create table public.client_insights (
   - The window lengths (14, 28, 35 days; 2 or 3 sessions) count as allowed numbers next to the facts.
   - Consent is `profiles.ai_insights_consent_at` (0055), switched in Settings only, with no popup at launch. Nightly calls don't use `consume_ai_call`; they're capped at 40 per trainer and 300 per run, with a 90-second budget.
   - Code: `supabase/functions/_shared/insights/phrasing.ts` (prompt, schema, checks; tested in `lib/insights/phrasing.test.ts`) and `supabase/functions/compute-insights/phrase.ts` (the calls).
+- **As built in I6 (2026-12-10):**
+  - `supabase/functions/draft-message` with `MODELS.draft`, structured output `{ text }`, server-side fallback on, and the same `consume_ai_call` counter as `nutrition-suggest` (one budget of 20 AI calls a day for both).
+  - Only for trainers who turned on AI insights (403 `consent_required` otherwise); the ✨ button is hidden without consent.
+  - The body is whitelisted (`cleanDraftInput`): kind, reason code, days since the last session, sessions left, tone, language. The name is never sent: the model writes `[NAME]` and the app fills it in (`fillDraftName`).
+  - The ✨ button sits on drop-off, risk and package rows that have a phone; the one-tap fixed nudge stays. Tones: warm, brief, light. If the AI fails, the sheet holds the fixed text.
 
 ## 7. UI
 

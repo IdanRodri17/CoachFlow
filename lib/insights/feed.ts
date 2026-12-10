@@ -150,3 +150,16 @@ export function insightText(t: T, ins: FeedInsight): { line: string; why: string
   }
   return { line: ins.message?.trim() ? ins.message.trim() : line, why };
 }
+
+/** I6: put the client's first name where the AI draft wrote [NAME]. The name
+ * is never sent to the model; it's filled in here, on the phone. No name →
+ * the token and the space or comma next to it go. */
+export function fillDraftName(text: string, name: string | null | undefined): string {
+  const n = name?.trim();
+  if (n) return text.split("[NAME]").join(n);
+  return text
+    .replace(/\s*\[NAME\]\s*([,!.]?)/g, "$1")
+    .replace(/^[,!.]\s*/, "")
+    .replace(/ +([,!.])/g, "$1")
+    .trim();
+}
