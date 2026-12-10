@@ -1165,5 +1165,36 @@
     "offline": "No internet connection. Check the connection and try again.",
     "notFound": "This item no longer exists.",
     "notAllowed": "You don't have permission to do this."
+  },
+  "insights": {
+    "addExercise": "Add exercise",
+    "review": "Review",
+    "hide": "Hide",
+    "failed": "Couldn't update. Please try again.",
+    "muscleGap": {
+      "line": "{{muscle}}: no sets for two weeks",
+      "why_one": "1 workout in two weeks · {{sets}} {{muscle}} sets in 4 weeks",
+      "why_other": "{{count}} workouts in two weeks · {{sets}} {{muscle}} sets in 4 weeks"
+    },
+    "pushPull": {
+      "line": "Lots of push, little back",
+      "why": "{{push}} chest and shoulder sets vs {{pull}} back sets in 4 weeks"
+    },
+    "stall": {
+      "line": "{{exercise}}: no progress in the last 3 workouts",
+      "why": "Estimated 1RM {{recent}} kg, vs {{before}} kg before"
+    },
+    "overload": {
+      "line": "{{exercise}}: ready for {{weight}} kg",
+      "why_one": "{{reps}} reps at {{weight}} kg last workout",
+      "why_other": "{{reps}} reps at {{weight}} kg in the last {{count}} workouts"
+    },
+    "dropOff": {
+      "days_one": "1 day since the last workout",
+      "days_other": "{{count}} days since the last workout",
+      "left_one": "1 session left in the package",
+      "left_other": "{{count}} sessions left in the package",
+      "leftNone": "Package used up"
+    }
   }
 }

@@ -67,6 +67,12 @@ export const qk = {
     unpaid: (kind: SubjectKind, refId: Id) => ["scheduled-trainer", "unpaid", kind, refId] as const,
   },
 
+  /** client_insights (0054): the open nightly insights, "לתשומת לבך" on Home (I3). */
+  insights: {
+    all: ["insights"] as const,
+    open: ["insights", "open"] as const,
+  },
+
   /** The signed-in client's own scheduled workouts. */
   scheduledClient: {
     all: ["scheduled-client"] as const,

@@ -12,23 +12,49 @@
 // package editor is. The view returns only the caller's rows; sorting and
 // wording happen here. Copy avoids the client's gender ("דילוג על", not
 // "דילגה על") — the app doesn't know it.
+//
+// I3 (docs/AI_INSIGHTS.md §7): the nightly insights (client_insights, 0054)
+// join the same list, merged and ordered by lib/insights/feed.ts. Each has a
+// "why" line from its numbers, one action and a hide (✕) button; both are
+// stored (accepted / dismissed), since the acceptance rate judges each rule.
+//   drop_off        ember ⚠  replaces the `risk` row  → "תזכורת" (same nudge)
+//   muscle_gap      gold ◎   "חזה: אין סטים כבר שבועיים" → "להוסיף תרגיל":
+//                   opens the template of the client's next workout (else
+//                   their last one) for the trainer to add it; nothing is
+//                   changed for them. No template → the client card.
+//   stall           gold ↗   "בלי התקדמות ב-3 האימונים האחרונים" → "לבדיקה"
+//   overload_ready  volt ↑   "אפשר לעלות ל-72.5 ק״ג" → "לבדיקה"
+// "לבדיקה" opens the client card (there's no per-exercise history screen yet).
 
-import { Linking, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import Activity from "lucide-react-native/icons/activity";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import MessageCircle from "lucide-react-native/icons/message-circle";
+import Plus from "lucide-react-native/icons/plus";
+import Target from "lucide-react-native/icons/target";
 import Ticket from "lucide-react-native/icons/ticket";
+import TrendingUp from "lucide-react-native/icons/trending-up";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import Trophy from "lucide-react-native/icons/trophy";
+import X from "lucide-react-native/icons/x";
 
-import { attentionQuery, type AttentionItem } from "@/lib/queries";
+import { todayISO } from "@/lib/dates";
+import { insightText, mergeFeed, type FeedInsight } from "@/lib/insights/feed";
+import {
+  attentionQuery,
+  decideInsight,
+  insightTemplateFor,
+  openInsightsQuery,
+  type AttentionItem,
+} from "@/lib/queries";
+import { qk } from "@/lib/queryKeys";
 import type { RosterClient } from "@/lib/useRoster";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { formatWeight } from "@/lib/workoutSession";
-import { AppText, Button, colors, Icon, ListCard, type IconComponent, Pressable } from "@/components/ui";
+import { AppText, Button, colors, Icon, IconButton, ListCard, type IconComponent, Pressable } from "@/components/ui";
 
 import { firstName } from "./format";
 
@@ -39,19 +65,55 @@ const MAX_ROWS = 8;
 export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   // Shared with the clients list (lib/queries.ts): sorted, all rows.
   const feed = useQuery(attentionQuery);
+  // I3: a failed read only hides the insights; the rest of the feed stays.
+  const insights = useQuery(openInsightsQuery);
+
+  // Accept or hide: off the feed at once, stored in the background.
+  const decide = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "accepted" | "dismissed" }) => decideInsight(id, status),
+    onMutate: async ({ id }) => {
+      await queryClient.cancelQueries({ queryKey: qk.insights.open });
+      const before = queryClient.getQueryData<FeedInsight[]>(qk.insights.open);
+      queryClient.setQueryData<FeedInsight[]>(qk.insights.open, (rows) => rows?.filter((r) => r.id !== id));
+      return { before };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(qk.insights.open, ctx.before);
+      Alert.alert(t("insights.failed"));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.insights.all }),
+  });
 
   // U5: nothing about a client the trainer archived.
   const archived = new Set(roster.filter((c) => c.archived).map((c) => (c.kind === "app" ? c.refId : `m:${c.refId}`)));
-  const items = (feed.data ?? []).filter((it) => !archived.has(it.subject_key ?? "")).slice(0, MAX_ROWS);
-  if (items.length === 0) return null;
+  const entries = mergeFeed(feed.data ?? [], insights.data ?? [])
+    .filter((e) => !archived.has(e.item.subject_key ?? ""))
+    .slice(0, MAX_ROWS);
+  if (entries.length === 0) return null;
 
-  function clientOf(it: Item): RosterClient | undefined {
+  function clientOf(it: { client_id: string | null; managed_client_id: string | null }): RosterClient | undefined {
     const kind = it.client_id ? "app" : "managed";
     const refId = it.client_id ?? it.managed_client_id;
     return roster.find((c) => c.kind === kind && c.refId === refId);
+  }
+
+  const openCard = (client?: RosterClient) =>
+    client ? () => router.push(`/dashboard/${client.refId}?kind=${client.kind}`) : undefined;
+
+  /** muscle_gap: the template of the client's next (else last) workout. */
+  async function openTemplate(ins: FeedInsight, client?: RosterClient) {
+    let templateId: string | null = null;
+    try {
+      templateId = await insightTemplateFor(ins, todayISO());
+    } catch {
+      // Fall through to the client card.
+    }
+    if (templateId) router.push(`/templates/${templateId}`);
+    else openCard(client)?.();
   }
 
   return (
@@ -62,18 +124,125 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
         </AppText>
       </View>
       <ListCard>
-        {items.map((it, i) => {
-          const client = clientOf(it);
-          return (
-            <AttentionRow
-              key={`${it.kind}-${it.subject_key}-${it.happened_at ?? i}`}
-              item={it}
+        {entries.map((e) => {
+          const client = clientOf(e.item);
+          return e.source === "attention" ? (
+            <AttentionRow key={e.key} item={e.item} client={client} onOpen={openCard(client)} />
+          ) : (
+            <InsightRow
+              key={e.key}
+              item={e.item}
               client={client}
-              onOpen={client ? () => router.push(`/dashboard/${client.refId}?kind=${client.kind}`) : undefined}
+              onOpen={openCard(client)}
+              onAccept={() => {
+                decide.mutate({ id: e.item.id, status: "accepted" });
+                if (e.item.kind === "muscle_gap") void openTemplate(e.item, client);
+                else if (e.item.kind !== "drop_off") openCard(client)?.();
+              }}
+              onDismiss={() => decide.mutate({ id: e.item.id, status: "dismissed" })}
             />
           );
         })}
       </ListCard>
+    </View>
+  );
+}
+
+/** I3: one nightly insight. The drop_off action is the WhatsApp nudge; the
+ * press is stored as accepted either way (the link can't tell us it was sent). */
+function InsightRow({
+  item,
+  client,
+  onOpen,
+  onAccept,
+  onDismiss,
+}: {
+  item: FeedInsight;
+  client?: RosterClient;
+  onOpen?: () => void;
+  onAccept: () => void;
+  onDismiss: () => void;
+}) {
+  const { t } = useTranslation();
+  const name = client?.name ?? "—";
+  const { line, why } = insightText(t, item);
+
+  let icon: IconComponent = TriangleAlert;
+  let bg: string = colors.emberSoft;
+  let fg: string = colors.ember;
+  let action: { label: string; icon?: IconComponent; onPress: () => void } | null = null;
+
+  switch (item.kind) {
+    case "drop_off": {
+      const link = client?.phone
+        ? buildWhatsAppLink(client.phone, t("trainerHome.wa.nudge", { name: firstName(name) }))
+        : null;
+      action = link
+        ? {
+            label: t("trainerHome.remind"),
+            icon: MessageCircle,
+            onPress: () => {
+              onAccept();
+              void Linking.openURL(link);
+            },
+          }
+        : null;
+      break;
+    }
+    case "muscle_gap":
+      icon = Target;
+      bg = colors.goldSoft;
+      fg = colors.gold;
+      action = { label: t("insights.addExercise"), icon: Plus, onPress: onAccept };
+      break;
+    case "stall":
+      icon = TrendingUp;
+      bg = colors.goldSoft;
+      fg = colors.gold;
+      action = client ? { label: t("insights.review"), onPress: onAccept } : null;
+      break;
+    case "overload_ready":
+      icon = TrendingUp;
+      bg = colors.volt;
+      fg = colors.ink;
+      action = client ? { label: t("insights.review"), onPress: onAccept } : null;
+      break;
+  }
+
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12, paddingStart: 14, paddingEnd: 6, minHeight: 72 }}>
+      <View
+        style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: bg, alignItems: "center", justifyContent: "center", marginEnd: 4 }}
+      >
+        <Icon icon={icon} size={20} color={fg} />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        disabled={!onOpen}
+        onPress={onOpen}
+        style={({ pressed }) => ({ flex: 1, minWidth: 0, gap: 2, opacity: pressed ? 0.7 : 1 })}
+      >
+        <AppText size={16} weight="semibold" numberOfLines={1}>
+          {name}
+        </AppText>
+        <AppText size={14} tone="graphite" numberOfLines={2}>
+          {line}
+        </AppText>
+        {why ? (
+          <AppText size={12} tone="smoke" numberOfLines={2}>
+            {why}
+          </AppText>
+        ) : null}
+      </Pressable>
+      {action ? <Button label={action.label} icon={action.icon} variant="secondary" size={44} onPress={action.onPress} /> : null}
+      <IconButton
+        icon={X}
+        accessibilityLabel={t("insights.hide")}
+        variant="ghost"
+        iconSize={18}
+        iconColor={colors.smoke}
+        onPress={onDismiss}
+      />
     </View>
   );
 }
