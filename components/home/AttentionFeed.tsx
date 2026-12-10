@@ -25,7 +25,13 @@
 //   stall           gold ↗   "בלי התקדמות ב-3 האימונים האחרונים" → "לבדיקה"
 //   overload_ready  volt ↑   "אפשר לעלות ל-72.5 ק״ג" → "לבדיקה"
 // "לבדיקה" opens the client card (there's no per-exercise history screen yet).
+//
+// I6: for a trainer who turned on AI insights (profiles.ai_insights_consent_at),
+// drop-off, risk and package rows with a phone also get a ✨ "טיוטה אישית"
+// button: DraftSheet asks draft-message for a personal WhatsApp draft. The
+// one-tap fixed nudge stays as it was.
 
+import { useState } from "react";
 import { Alert, Linking, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,6 +40,7 @@ import Activity from "lucide-react-native/icons/activity";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import MessageCircle from "lucide-react-native/icons/message-circle";
 import Plus from "lucide-react-native/icons/plus";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import Target from "lucide-react-native/icons/target";
 import Ticket from "lucide-react-native/icons/ticket";
 import TrendingUp from "lucide-react-native/icons/trending-up";
@@ -41,6 +48,7 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import Trophy from "lucide-react-native/icons/trophy";
 import X from "lucide-react-native/icons/x";
 
+import { useAuth } from "@/lib/auth";
 import { todayISO } from "@/lib/dates";
 import { insightText, mergeFeed, type FeedInsight } from "@/lib/insights/feed";
 import {
@@ -56,6 +64,7 @@ import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { formatWeight } from "@/lib/workoutSession";
 import { AppText, Button, colors, Icon, IconButton, ListCard, type IconComponent, Pressable } from "@/components/ui";
 
+import { DraftSheet, type DraftTarget } from "./DraftSheet";
 import { firstName } from "./format";
 
 type Item = AttentionItem;
@@ -66,6 +75,16 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
+  const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null);
+  const [draftSeq, setDraftSeq] = useState(0);
+  // I6: the ✨ draft button only for a trainer who opted in to AI.
+  const openDraft = profile?.ai_insights_consent_at
+    ? (target: DraftTarget) => {
+        setDraftSeq((n) => n + 1);
+        setDraftTarget(target);
+      }
+    : undefined;
 
   // Shared with the clients list (lib/queries.ts): sorted, all rows.
   const feed = useQuery(attentionQuery);
@@ -127,7 +146,7 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
         {entries.map((e) => {
           const client = clientOf(e.item);
           return e.source === "attention" ? (
-            <AttentionRow key={e.key} item={e.item} client={client} onOpen={openCard(client)} />
+            <AttentionRow key={e.key} item={e.item} client={client} onOpen={openCard(client)} onDraft={openDraft} />
           ) : (
             <InsightRow
               key={e.key}
@@ -140,10 +159,12 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
                 else if (e.item.kind !== "drop_off") openCard(client)?.();
               }}
               onDismiss={() => decide.mutate({ id: e.item.id, status: "dismissed" })}
+              onDraft={openDraft}
             />
           );
         })}
       </ListCard>
+      <DraftSheet key={draftSeq} target={draftTarget} onClose={() => setDraftTarget(null)} />
     </View>
   );
 }
@@ -156,12 +177,14 @@ function InsightRow({
   onOpen,
   onAccept,
   onDismiss,
+  onDraft,
 }: {
   item: FeedInsight;
   client?: RosterClient;
   onOpen?: () => void;
   onAccept: () => void;
   onDismiss: () => void;
+  onDraft?: (target: DraftTarget) => void;
 }) {
   const { t } = useTranslation();
   const name = client?.name ?? "—";
@@ -171,12 +194,27 @@ function InsightRow({
   let bg: string = colors.emberSoft;
   let fg: string = colors.ember;
   let action: { label: string; icon?: IconComponent; onPress: () => void } | null = null;
+  let draft: DraftTarget | null = null;
 
   switch (item.kind) {
     case "drop_off": {
-      const link = client?.phone
-        ? buildWhatsAppLink(client.phone, t("trainerHome.wa.nudge", { name: firstName(name) }))
-        : null;
+      const nudge = t("trainerHome.wa.nudge", { name: firstName(name) });
+      const link = client?.phone ? buildWhatsAppLink(client.phone, nudge) : null;
+      const f = (item.facts ?? {}) as Record<string, unknown>;
+      if (link && client?.phone) {
+        draft = {
+          kind: "drop_off",
+          facts: {
+            reason: typeof f.reason === "string" ? f.reason : "gone_quiet",
+            days_since_last: typeof f.days_since_last === "number" ? f.days_since_last : null,
+            sessions_left: typeof f.sessions_left === "number" ? f.sessions_left : null,
+          },
+          firstName: firstName(name),
+          phone: client.phone,
+          fallback: nudge,
+          onSent: onAccept,
+        };
+      }
       action = link
         ? {
             label: t("trainerHome.remind"),
@@ -234,6 +272,7 @@ function InsightRow({
           </AppText>
         ) : null}
       </Pressable>
+      {draft && onDraft ? <DraftButton onPress={() => onDraft(draft)} /> : null}
       {action ? <Button label={action.label} icon={action.icon} variant="secondary" size={44} onPress={action.onPress} /> : null}
       <IconButton
         icon={X}
@@ -247,7 +286,23 @@ function InsightRow({
   );
 }
 
-function AttentionRow({ item, client, onOpen }: { item: Item; client?: RosterClient; onOpen?: () => void }) {
+/** I6: the ✨ "טיוטה אישית" button. */
+function DraftButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return <IconButton icon={Sparkles} accessibilityLabel={t("insights.draft.button")} variant="ghost" iconSize={20} onPress={onPress} />;
+}
+
+function AttentionRow({
+  item,
+  client,
+  onOpen,
+  onDraft,
+}: {
+  item: Item;
+  client?: RosterClient;
+  onOpen?: () => void;
+  onDraft?: (target: DraftTarget) => void;
+}) {
   const { t } = useTranslation();
   const name = client?.name ?? "—";
   const left = item.sessions_left ?? 0;
@@ -309,6 +364,30 @@ function AttentionRow({ item, client, onOpen }: { item: Item; client?: RosterCli
   }
 
   const link = action && client?.phone ? buildWhatsAppLink(client.phone, action.text) : null;
+  const draft: DraftTarget | null =
+    action && link && client?.phone
+      ? item.kind === "risk"
+        ? {
+            kind: "drop_off",
+            facts: {
+              reason: item.detail === "missed_streak" ? "missed_streak" : "gone_quiet",
+              days_since_last: null,
+              sessions_left: item.sessions_left ?? null,
+            },
+            firstName: firstName(name),
+            phone: client.phone,
+            fallback: action.text,
+          }
+        : item.kind === "package_used_up" || item.kind === "package_low"
+          ? {
+              kind: item.kind === "package_low" && left > 0 ? "package_low" : "package_used_up",
+              facts: { sessions_left: left },
+              firstName: firstName(name),
+              phone: client.phone,
+              fallback: action.text,
+            }
+          : null
+      : null;
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 72 }}>
@@ -330,6 +409,7 @@ function AttentionRow({ item, client, onOpen }: { item: Item; client?: RosterCli
           {line}
         </AppText>
       </Pressable>
+      {draft && onDraft ? <DraftButton onPress={() => onDraft(draft)} /> : null}
       {action && (link || onOpen) ? (
         <Button
           label={action.label}
