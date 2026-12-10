@@ -807,6 +807,8 @@
     "remindWhatsApp": "WhatsApp reminder",
     "noSessionsToday": "No sessions today",
     "attention": "Worth a look",
+    "attentionMore": "{{count}} more",
+    "attentionLess": "Show less",
     "remind": "Remind",
     "money": "Money",
     "earnedSoFar": "earned so far",
@@ -1219,6 +1221,11 @@
       "left_one": "1 session left in the package",
       "left_other": "{{count}} sessions left in the package",
       "leftNone": "Package used up"
+    },
+    "brief": {
+      "last": "Last time: {{muscles}}",
+      "stall": "{{exercise}}: no progress",
+      "stallAt": "{{exercise}}: no progress ({{set}})"
     },
     "draft": {
       "button": "Personal draft",

@@ -26,6 +26,10 @@
 //   overload_ready  volt ↑   "אפשר לעלות ל-72.5 ק״ג" → "לבדיקה"
 // "לבדיקה" opens the client card (there's no per-exercise history screen yet).
 //
+// 2026-12-10 (Idan: a long list gets ignored): only the 3 strongest insights
+// across all clients show (lib/insights/feed.ts limitFeed); the rest wait
+// behind a quiet "עוד N" under the list. Attention rows always show.
+//
 // I6: for a trainer who turned on AI insights (profiles.ai_insights_consent_at),
 // drop-off, risk and package rows with a phone also get a ✨ "טיוטה אישית"
 // button: DraftSheet asks draft-message for a personal WhatsApp draft. The
@@ -50,7 +54,7 @@ import X from "lucide-react-native/icons/x";
 
 import { useAuth } from "@/lib/auth";
 import { todayISO } from "@/lib/dates";
-import { insightText, mergeFeed, type FeedInsight } from "@/lib/insights/feed";
+import { HOME_MAX_INSIGHTS, insightText, limitFeed, mergeFeed, type FeedInsight } from "@/lib/insights/feed";
 import {
   attentionQuery,
   decideInsight,
@@ -78,6 +82,7 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
   const { profile } = useAuth();
   const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null);
   const [draftSeq, setDraftSeq] = useState(0);
+  const [showAll, setShowAll] = useState(false);
   // I6: the ✨ draft button only for a trainer who opted in to AI.
   const openDraft = profile?.ai_insights_consent_at
     ? (target: DraftTarget) => {
@@ -109,9 +114,10 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
 
   // U5: nothing about a client the trainer archived.
   const archived = new Set(roster.filter((c) => c.archived).map((c) => (c.kind === "app" ? c.refId : `m:${c.refId}`)));
-  const entries = mergeFeed(feed.data ?? [], insights.data ?? [])
-    .filter((e) => !archived.has(e.item.subject_key ?? ""))
-    .slice(0, MAX_ROWS);
+  const all = mergeFeed(feed.data ?? [], insights.data ?? []).filter((e) => !archived.has(e.item.subject_key ?? ""));
+  // At most 3 insights (the strongest) until the trainer asks for more.
+  const { visible, hidden } = limitFeed(all, HOME_MAX_INSIGHTS, MAX_ROWS);
+  const entries = showAll ? all : visible;
   if (entries.length === 0) return null;
 
   function clientOf(it: { client_id: string | null; managed_client_id: string | null }): RosterClient | undefined {
@@ -164,6 +170,18 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
           );
         })}
       </ListCard>
+      {hidden > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowAll((v) => !v)}
+          hitSlop={8}
+          style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}
+        >
+          <AppText size={14} weight="medium" tone="smoke">
+            {showAll ? t("trainerHome.attentionLess") : t("trainerHome.attentionMore", { count: hidden })}
+          </AppText>
+        </Pressable>
+      ) : null}
       <DraftSheet key={draftSeq} target={draftTarget} onClose={() => setDraftTarget(null)} />
     </View>
   );

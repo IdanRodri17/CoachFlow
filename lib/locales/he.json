@@ -807,6 +807,8 @@
     "remindWhatsApp": "תזכורת בוואטסאפ",
     "noSessionsToday": "אין אימונים היום",
     "attention": "לתשומת לבך",
+    "attentionMore": "עוד {{count}}",
+    "attentionLess": "הצגת פחות",
     "remind": "תזכורת",
     "money": "כספים",
     "earnedSoFar": "הרווחת עד היום",
@@ -1224,6 +1226,11 @@
       "left_two": "נשארו 2 אימונים בחבילה",
       "left_other": "נשארו {{count}} אימונים בחבילה",
       "leftNone": "החבילה נגמרה"
+    },
+    "brief": {
+      "last": "בפעם הקודמת: {{muscles}}",
+      "stall": "{{exercise}}: בלי התקדמות",
+      "stallAt": "{{exercise}}: בלי התקדמות ({{set}})"
     },
     "draft": {
       "button": "טיוטה אישית",

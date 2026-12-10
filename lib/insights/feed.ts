@@ -163,3 +163,28 @@ export function fillDraftName(text: string, name: string | null | undefined): st
     .replace(/ +([,!.])/g, "$1")
     .trim();
 }
+
+/** How many insights the Home feed shows before "עוד N" (Idan, 2026-12-10:
+ * a long list gets ignored). */
+export const HOME_MAX_INSIGHTS = 3;
+
+/**
+ * The Home's short version of the feed: every attention row (renewals, PRs,
+ * swaps — facts, not advice) and only the `maxInsights` strongest insights
+ * across all clients, by severity, then the feed's own order. What's left
+ * out is counted for the "עוד N" link. The rows keep mergeFeed's order.
+ */
+export function limitFeed(
+  entries: FeedEntry[],
+  maxInsights: number = HOME_MAX_INSIGHTS,
+  maxRows: number = Infinity,
+): { visible: FeedEntry[]; hidden: number } {
+  const ranked = entries
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => e.source === "insight")
+    .sort((a, b) => (b.e.item as FeedInsight).severity - (a.e.item as FeedInsight).severity || a.i - b.i)
+    .slice(0, maxInsights);
+  const keep = new Set(ranked.map(({ e }) => e.key));
+  const visible = entries.filter((e) => e.source === "attention" || keep.has(e.key)).slice(0, maxRows);
+  return { visible, hidden: entries.length - visible.length };
+}
