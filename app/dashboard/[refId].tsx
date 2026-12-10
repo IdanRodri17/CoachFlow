@@ -11,8 +11,9 @@
 //     sets size and price and creates the row if there's none — an app client
 //     who joined by invite gets theirs here), the last workout from the shared
 //     client context (lib/queries.ts: effort, duration, sets, the client's note,
-//     PRs, swaps/skips with reasons), the last check-in, weight, and the latest
-//     private notes.
+//     PRs, swaps/skips with reasons), the muscle map (I4,
+//     components/MuscleMap.tsx: sets per muscle, last 14 days), the last
+//     check-in, weight, and the latest private notes.
 //   - אימונים: upcoming sessions, then recent ones with the per-session paid
 //     toggle (V10 add-on).
 //   - הערות: the full private-notes log (V8b) — add, edit, delete.
@@ -71,6 +72,7 @@ import { ownWorkoutRouteId } from "@/lib/workoutSubject";
 import { useArchiveClient } from "@/lib/useArchiveClient";
 import { RenewPackageSheet } from "@/components/RenewPackageSheet";
 import { ClientFactsCard } from "@/components/ClientFacts";
+import { MuscleMap } from "@/components/MuscleMap";
 import { UnpaidSessionsSheet } from "@/components/UnpaidSessionsSheet";
 import { LineChart } from "@/components/LineChart";
 import { firstName, formatMoney, monthName, shortDate, weekdayLetter } from "@/components/home/format";
@@ -772,6 +774,9 @@ function ClientCardBody() {
               <Chip kind="done" label={t("clientCard.done")} />
             </Card>
           ) : null}
+
+          {/* I4: working sets per muscle, last 14 days (hidden with nothing logged). */}
+          <MuscleMap kind={kind} refId={refId} />
 
           {/* V17: an offline client's cards always show — the trainer records both. */}
           {latestCheckin.data || !isApp ? (
