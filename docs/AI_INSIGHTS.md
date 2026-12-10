@@ -152,6 +152,7 @@ create table public.client_insights (
 - **Client card, muscle map (I4):** a simple front and back body made of our own SVG regions (react-native-svg is already a dependency), for the 8 `muscle_key` groups. Colour by working sets in the last 14 days: 0 = ember, low = gold, ok = volt (Chalk & Iron tokens). Tap a region to see the number of sets and the last date. **Draw our own figure; don't copy another app's artwork.**
 - **Pre-workout brief:** one generated line built from the latest open insights plus the last session's muscles. Example: "בפעם הקודמת רגליים · חזה נח 3 ימים · לחיצת חזה תקועה על 70×8 · מגבלה: ברך".
 - **Morning digest (I7):** a "3 לקוחות לתשומת לבך היום" section in `send-trainer-digest`, from the open insights with the highest severity.
+  - **Not built (2026-12-10):** there is no morning channel to add it to. Email was dropped (login is SMS-only), `send-trainer-digest` is unscheduled and due to be deleted on live (STATUS S3), and the app has no push notifications. The same top-severity insights already lead "לתשומת לבך" on the trainer Home. Revisit after launch with push notifications (a native change) or a trainer SMS (a cost).
 
 ## 8. Nutrition (later, I8, after the insights ship)
 

@@ -81,6 +81,24 @@ Merged from the cloud session's final report (it checked each item against cloud
 | — | C17 | Six old lint warnings (setState in effects, Date.now() in render, ref read in render, i18n import style) | code health | JS | P2 |
 | — | — | v28 volume card uses stand-in icons; `client_volume` typed by hand on cloud/dev | cloud/dev only | — | post-launch, with v28 |
 
+## AI Insights I0–I7 (2026-12-10, Duet cloud thread; docs/AI_INSIGHTS.md)
+Idan's call (2026-12-10): the whole spec (I0–I7; I8 deferred by the spec) is the last feature before launch. Built as stacked draft PRs; each PR's base is the one before it, so merge in order. All checks green at the top of the stack: typecheck ✓ · lint ✓ (0 errors, 4 warnings) · tests 294/294 (23 files) · `expo export` iOS ✓.
+
+| Step | What | PR | Live step after merge | Status |
+|---|---|---|---|---|
+| I0 | `exercises.muscle_key` + backfill; ExerciseForm writes it | #1 | apply 0053 | draft |
+| I1 | Pure rules + fixtures + tests (`supabase/functions/_shared/insights/rules.ts`) | #2 | — | draft |
+| I2 | `client_insights` + nightly `compute-insights` + paused cron | #3 | apply 0054; deploy `compute-insights --no-verify-jwt`; run once; turn the cron on | draft |
+| I3 | Insights in "לתשומת לבך" with why line, action, hide | #4 | — (OTA) | draft |
+| I4 | Muscle map on the client card | #5 | — (OTA) | draft |
+| I5 | AI wording behind consent (Settings → "תובנות AI") | #6 | apply 0055; redeploy `compute-insights` | draft |
+| I6 | "טיוטה אישית" WhatsApp drafts (`draft-message`) | #7 | deploy `draft-message` (JWT on) | draft |
+| I7 | Morning digest section | #8 (docs only) | — | not built: no morning channel (see AI_INSIGHTS §7) |
+
+- Privacy policy (R1/R13): name Anthropic for insight wording and drafts too, not only nutrition. App Privacy / Data safety: the same processor.
+- `npm run eval:insights` not added: it needs `@anthropic-ai/sdk` as a devDependency (approval) or Deno.
+- If the local P39 / step-up work adds a migration, give it 0056 or later.
+
 ## Release table (parked until Idan reopens deployment)
 
 | id | item | type | P | owner | done when | state |
@@ -282,7 +300,8 @@ Result so far: step 8 passed on 2026-11-20 (with the cap live; `ai_usage` count 
 - RUNBOOK recommends GitHub Pages in a separate public repo for the legal pages.
 
 ## Migrations to apply, in order
-Live: 0001–0040 and 0043–0051. Planned and not applied: 0041, 0042. Next free number: **0052**.
+Live: 0001–0040 and 0043–0052 (checked 2026-12-10). Planned and not applied: 0041, 0042, and the AI Insights migrations 0053–0055 (draft PRs #1, #3, #6). Next free number: **0056**.
+- AI Insights, in order, each after its PR is merged: **0053** `exercise_muscle_key` (#1), **0054** `client_insights` (#3), **0055** `ai_insights_consent` (#6). Full SQL is in each PR body.
 - ✅ **0040 `ai_usage`** (R9), applied 2026-11-20 as `0040_ai_usage`. Dry runs ✓ 2026-11-19 and 2026-11-20 (rolled back): FK rejects unknown ids; calls 1–2 of cap 2 → true, 3–4 → false with the counter staying at 2; a second trainer counted separately; `authenticated` and `anon` denied execute, select and insert; nothing persisted. After the apply: RLS on, service_role can execute, app roles have no privileges, 0 rows. Advisors: one new INFO `rls_enabled_no_policy` on ai_usage (intended); no new WARN.
 1. 0041 `trainer_clients` client delete policy (R15) — planned.
 2. 0042 `ai_reports` (R8) — planned.
