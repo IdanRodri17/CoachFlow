@@ -168,7 +168,8 @@ describe("insightText", () => {
 describe("limitFeed", () => {
   const feed = () =>
     mergeFeed(
-      [att("package_used_up", "c9"), att("pr", "c8")],
+      // c2's drop_off shows only while c2 has a live risk row (it replaces it).
+      [att("package_used_up", "c9"), att("pr", "c8"), att("risk", "c2")],
       [
         ins({ id: "a", kind: "overload_ready", severity: 1, subject_key: "c1" }),
         ins({ id: "b", kind: "drop_off", severity: 3, subject_key: "c2" }),
