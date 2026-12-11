@@ -13,7 +13,7 @@
 // so the copy says "your trainer", never a name.
 
 import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
@@ -32,6 +32,7 @@ import {
   SelectChip,
   TextButton,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 const EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 type Experience = (typeof EXPERIENCE_LEVELS)[number];
@@ -102,7 +103,7 @@ export default function IntakeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.chalk }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
+        <FormScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
@@ -197,7 +198,7 @@ export default function IntakeScreen() {
           ) : null}
 
           <Button label={t("intake.save")} size={56} block loading={save.isPending} onPress={() => save.mutate(false)} />
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </View>
   );

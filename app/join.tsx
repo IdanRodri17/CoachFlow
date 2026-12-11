@@ -11,7 +11,7 @@
 // six boxes. The boxes are one hidden input, like the SMS code.
 
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +22,7 @@ import { qk } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { AppText, Button, CodeInput, colors, Display, IconButton, TextButton } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 const CODE_LENGTH = 6;
 
@@ -71,7 +72,7 @@ export default function JoinScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.chalk }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
+        <FormScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
@@ -137,7 +138,7 @@ export default function JoinScreen() {
               style={{ alignSelf: "center" }}
             />
           </View>
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </View>
   );

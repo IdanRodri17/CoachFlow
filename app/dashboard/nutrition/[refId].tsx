@@ -14,7 +14,7 @@
 // Both client kinds: an offline client has no app, so it's just "שמירה".
 
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,6 +52,7 @@ import {
   Segmented,
   SelectChip,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 const DIETS = ["vegetarian", "vegan", "kosher", "glutenFree", "lactoseFree", "nutFree"] as const;
 type Diet = (typeof DIETS)[number];
@@ -107,7 +108,7 @@ function TrainerNutritionBody() {
   });
 
   return (
-    <ScrollView
+    <FormScrollView
       style={{ flex: 1, backgroundColor: colors.chalk }}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 30, gap: 18 }}
       keyboardShouldPersistTaps="handled"
@@ -148,7 +149,7 @@ function TrainerNutritionBody() {
           onSaved={() => (router.canGoBack() ? router.back() : router.replace("/clients"))}
         />
       ) : null}
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

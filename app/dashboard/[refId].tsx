@@ -27,7 +27,7 @@
 // own screen (D26a, app/dashboard/nutrition/[refId].tsx).
 
 import { useRef, useState, type ReactNode, type RefObject } from "react";
-import { ActivityIndicator, Linking, RefreshControl, ScrollView, View, type TextInputInstance } from "react-native";
+import { ActivityIndicator, Linking, RefreshControl, View, type TextInputInstance } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -105,6 +105,7 @@ import {
   type IconComponent,
 } from "@/components/ui";
 import type { Database } from "@/lib/database.types";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 type WorkoutStatus = Database["public"]["Views"]["client_workout_status"]["Row"];
 type ClientNote = Database["public"]["Tables"]["client_notes"]["Row"];
@@ -614,7 +615,7 @@ function ClientCardBody() {
   const intakeInjuries = typeof d.intake?.injuries === "string" ? (d.intake.injuries as string) : null;
 
   return (
-    <ScrollView
+    <FormScrollView
       style={{ flex: 1, backgroundColor: colors.chalk }}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 30, gap: 18 }}
       keyboardShouldPersistTaps="handled"
@@ -864,7 +865,7 @@ function ClientCardBody() {
           />
         </>
       ) : null}
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

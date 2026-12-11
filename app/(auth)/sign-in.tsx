@@ -17,7 +17,7 @@
 // autofill fills all six at once, and it verifies by itself on the 6th digit.
 
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -39,6 +39,7 @@ import {
   Input,
   TextButton,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 const CODE_LENGTH = 6;
 // Supabase's default minimum gap between two SMS to the same number
@@ -150,7 +151,7 @@ export default function SignInScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.chalk }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
+        <FormScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
@@ -310,7 +311,7 @@ export default function SignInScreen() {
               />
             </>
           )}
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </View>
   );

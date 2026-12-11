@@ -11,7 +11,7 @@
 // picked with them in view.
 
 import { useState, type ComponentProps } from "react";
-import { InputAccessoryView, Keyboard, Platform, ScrollView, TextInput, View } from "react-native";
+import { InputAccessoryView, Keyboard, Platform, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import ArrowLeftRight from "lucide-react-native/icons/arrow-left-right";
@@ -52,6 +52,7 @@ import {
   TextButton,
   type IconComponent,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 import { FactLines } from "@/components/ClientFacts";
 import type { ClientFact } from "@/lib/clientFacts";
@@ -109,7 +110,7 @@ export function SetView({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.iron }}>
-      <ScrollView
+      <FormScrollView
         // A tap on − / + / "סט בוצע" works while the keyboard is up; typed
         // numbers are in the session already (every keystroke dispatches).
         keyboardShouldPersistTaps="handled"
@@ -282,7 +283,7 @@ export function SetView({
             ? t("workout.mode.lastSetHint")
             : t("workout.mode.restHint", { time: ltr(formatClock(restSecondsOf(e) * 1000)) })}
         </AppText>
-      </ScrollView>
+      </FormScrollView>
 
       {Platform.OS === "ios" ? (
         <InputAccessoryView nativeID={NUMBER_ACCESSORY_ID} backgroundColor={colors.iron3}>

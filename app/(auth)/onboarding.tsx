@@ -10,7 +10,7 @@
 // and the two consent checkboxes. The role is still locked once saved (0013).
 
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -34,6 +34,7 @@ import {
   type IconComponent,
   Pressable,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 type Role = "trainer" | "client";
 
@@ -82,7 +83,7 @@ export default function OnboardingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.chalk }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
+        <FormScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
@@ -163,7 +164,7 @@ export default function OnboardingScreen() {
             disabled={!canSubmit}
             onPress={handleSave}
           />
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </View>
   );

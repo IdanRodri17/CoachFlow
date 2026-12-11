@@ -50,6 +50,7 @@ import {
   Sheet,
   Stepper,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 // --- payload handed back to the screen on save ---
 export type TemplateExerciseInput = {
@@ -216,7 +217,7 @@ export function TemplateBuilder({
           ),
         }}
       />
-      <ScrollView
+      <FormScrollView
         style={{ flex: 1, backgroundColor: colors.chalk }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 30, gap: 18 }}
         keyboardShouldPersistTaps="handled"
@@ -323,7 +324,7 @@ export function TemplateBuilder({
         ) : null}
 
         {footer ? <View style={{ marginTop: 8 }}>{footer}</View> : null}
-      </ScrollView>
+      </FormScrollView>
 
       <ExercisePickerSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} onPick={addExercise} />
     </KeyboardAvoidingView>

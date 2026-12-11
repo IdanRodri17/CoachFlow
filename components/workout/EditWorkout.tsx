@@ -57,6 +57,7 @@ import {
   Stepper,
   TextButton,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 export type EditableLog = {
   id: string;
@@ -180,7 +181,7 @@ export function EditWorkout({
     <View style={{ flex: 1, backgroundColor: colors.chalk }}>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="dark" />
-      <ScrollView
+      <FormScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
@@ -340,7 +341,7 @@ export function EditWorkout({
           />
           <TextButton label={t("workout.edit.cancel")} onPress={cancel} style={{ alignSelf: "center" }} />
         </View>
-      </ScrollView>
+      </FormScrollView>
 
       {/* One set: reps and weight, or delete it. */}
       <Sheet

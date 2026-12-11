@@ -6,7 +6,7 @@
 // saveWorkout); this view only collects effort + note.
 
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Check from "lucide-react-native/icons/check";
@@ -32,6 +32,7 @@ import {
   SelectChip,
   type IconComponent,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 const NOTE_CHIPS = ["great", "knee", "tired", "rushed"] as const;
 type NoteChip = (typeof NOTE_CHIPS)[number];
@@ -101,7 +102,7 @@ export function FinishView({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.iron }}>
-      <ScrollView
+      <FormScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           flexGrow: 1,
@@ -315,7 +316,7 @@ export function FinishView({
             />
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </View>
   );
 }

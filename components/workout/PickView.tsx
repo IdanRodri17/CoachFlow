@@ -10,7 +10,7 @@
 // (onDiscard): there's nothing to save (2026-11-27).
 
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Plus from "lucide-react-native/icons/plus";
@@ -21,6 +21,7 @@ import { ADDED_SETS, canClosePicker } from "@/lib/workoutSession";
 import { AppText, Button, colors, fonts, Icon, Pressable, useRTL } from "@/components/ui";
 
 import { WorkoutHeader } from "./WorkoutHeader";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 export type PickRow = { id: string; name: string; muscle_group: string | null };
 
@@ -62,7 +63,7 @@ export function PickView({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.iron }}>
-      <ScrollView
+      <FormScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
@@ -170,7 +171,7 @@ export function PickView({
         ) : (
           <Button label={t("workout.pick.finish")} variant="accent" size={56} block disabled={busy} onPress={session.finishNow} />
         )}
-      </ScrollView>
+      </FormScrollView>
     </View>
   );
 }

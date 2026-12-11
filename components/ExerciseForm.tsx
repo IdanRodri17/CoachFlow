@@ -23,7 +23,7 @@
 // first: on iOS it didn't grow, and the second line hung below the box.)
 
 import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { LucideProps } from "lucide-react-native";
 import Play from "lucide-react-native/icons/play";
@@ -44,6 +44,7 @@ import {
   SelectChip,
   Stepper,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 // The cleaned shape we hand back to the screen (ready for supabase insert/update).
 export type ExerciseInput = {
@@ -162,7 +163,7 @@ export function ExerciseForm({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView
+      <FormScrollView
         style={{ flex: 1, backgroundColor: colors.chalk }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 30, gap: 20 }}
         keyboardShouldPersistTaps="handled"
@@ -321,7 +322,7 @@ export function ExerciseForm({
         <Button label={submitLabel} size={56} block loading={submitting} onPress={handleSubmit} />
 
         {footer ? <View>{footer}</View> : null}
-      </ScrollView>
+      </FormScrollView>
     </KeyboardAvoidingView>
   );
 }

@@ -70,6 +70,7 @@ import {
   Sheet,
   type IconComponent,
 } from "@/components/ui";
+import { FormScrollView } from "@/components/ui/KeyboardForm";
 
 const CHECKIN_FIELDS: { key: "sleep" | "energy" | "soreness" | "adherence"; icon: IconComponent }[] = [
   { key: "sleep", icon: Moon },
@@ -322,7 +323,7 @@ function ProgressScreenBody() {
   }
 
   return (
-    <ScrollView
+    <FormScrollView
       style={{ flex: 1, backgroundColor: colors.chalk }}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 30, gap: 20 }}
@@ -663,7 +664,7 @@ function ProgressScreenBody() {
           ) : null}
         </Pressable>
       </Modal>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

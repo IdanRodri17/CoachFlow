@@ -85,6 +85,7 @@ import {
   Segmented,
   SelectChip,
 } from "@/components/ui";
+import { FormScrollView, KeyboardFooter } from "@/components/ui/KeyboardForm";
 
 type ClientRef = { kind: "app" | "managed"; refId: string };
 
@@ -183,6 +184,9 @@ export function ScheduleForm({
   const [repeatDays, setRepeatDays] = useState<number[]>([]);
   const [duration, setDuration] = useState<Duration | "package">("w4");
   const [validationError, setValidationError] = useState<string | null>(null);
+  // The sticky footer's height: on Android it rides the keyboard (P39), so a
+  // focused field has to clear it as well as the keyboard.
+  const [footerHeight, setFooterHeight] = useState(0);
 
   const quickDates = [0, 1, 2, 3].map((i) => addDays(today, i));
   const [showOtherDate, setShowOtherDate] = useState(!quickDates.includes(date));
@@ -368,8 +372,9 @@ export function ScheduleForm({
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
     >
-      <ScrollView
+      <FormScrollView
         keyboardShouldPersistTaps="handled"
+        bottomOffset={footerHeight}
         contentContainerStyle={{ paddingTop: 12, paddingBottom: 24, gap: 22 }}
       >
         {/* Client */}
@@ -744,10 +749,11 @@ export function ScheduleForm({
         </Section>
 
         {footer ? <View style={{ paddingHorizontal: 20 }}>{footer}</View> : null}
-      </ScrollView>
+      </FormScrollView>
 
-      {/* Sticky footer: the summary + the one button */}
-      <View
+      {/* Sticky footer: the summary + the one button (rides the keyboard on Android, P39) */}
+      <KeyboardFooter
+        onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
         style={{
           backgroundColor: colors.paper,
           borderTopWidth: 1,
@@ -775,7 +781,7 @@ export function ScheduleForm({
           loading={submitting}
           onPress={handleSubmit}
         />
-      </View>
+      </KeyboardFooter>
     </KeyboardAvoidingView>
   );
 }
