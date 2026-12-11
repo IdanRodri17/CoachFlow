@@ -3,8 +3,9 @@
 //
 // WorkoutPreview (2026-11-21, Idan): a workout opens only on its day, but
 // trainer and client can look ahead — what's coming, set by set, with the
-// recommended weight (the same prefill() rule the open workout uses: the
-// higher of last time and the template's target). A trainer previewing an
+// recommended weight (the same prefill() rule the open workout uses: last
+// time's weight, one step up when every set reached the reps, the template's
+// weight only the first time). A trainer previewing an
 // app client's open workout is told the client logs it themselves.
 //
 // CompletedWorkout: what "previous workouts" opens — the duration, effort,

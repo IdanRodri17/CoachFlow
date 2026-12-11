@@ -450,7 +450,6 @@ function WorkoutMode({
         <SetView
           session={session}
           title={title}
-          trainerName={trainerName}
           onMinimize={minimize}
           onOverview={() => setSheet("overview")}
           onDemo={demoUrl ? () => setSheet("demo") : undefined}

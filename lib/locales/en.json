@@ -190,7 +190,7 @@
       "moveDown": "Move down",
       "sets": "Sets",
       "reps": "Reps",
-      "weight": "Weight",
+      "weight": "Starting weight",
       "rest": "Rest",
       "kg": "kg",
       "restShort": "rest {{time}}",
@@ -198,7 +198,7 @@
       "increase": "Increase",
       "remove": "Remove from template",
       "add": "Add exercise",
-      "appliesHint": "Changes apply to every upcoming workout with this template.",
+      "appliesHint": "Changes apply to every upcoming workout with this template. The weight is a starting weight: clients who've done the exercise continue from their own, and go up a step once every set reaches the reps.",
       "pickTitle": "Choose an exercise",
       "close": "Close",
       "save": "Save"
@@ -469,7 +469,7 @@
       "allExercises": "All exercises in this workout",
       "progress": "Workout progress",
       "exerciseOf": "Exercise {{n}} of {{total}}",
-      "targetRaised": "Target raised to {{weight}} kg",
+      "stepUp": "{{step}} kg from last time",
       "demo": "Demo",
       "swap": "Swap",
       "skip": "Skip",
@@ -512,8 +512,7 @@
       "skipRest": "Skip rest",
       "closeDemo": "Close the demo",
       "tapToType": "Tap to type the number",
-      "doneTyping": "Done",
-      "targetRaisedBy": "{{name}} raised the target to {{weight}} kg"
+      "doneTyping": "Done"
     },
     "adjust": {
       "close": "Close",

@@ -43,7 +43,11 @@ export type SessionExercise = {
   name: string;
   /** template_exercises.target_sets (≥ 1). */
   sets: number;
+  /** The template's reps: the stepper's start, and the bar every set must
+   * reach to earn a step up (earnedStep). null = none (no template). */
   targetReps: number | null;
+  /** The template's weight: a starting weight, used only while this subject
+   * has no last time of the exercise (Idan, 2026-12-10). */
   targetWeight: number | null;
   restSeconds: number | null;
   /** The subject's most recent set of this exercise (the final set of the
@@ -166,15 +170,34 @@ export function lastTimeSet(e: SessionExercise, index: number): LastSet | null {
   return e.last;
 }
 
-/** Rule 1, set by set: weight = the higher of last time's same set and the
- * template target (null when neither exists = bodyweight); reps = the
- * template target, else last time's same set. */
+/** Has this subject earned a step up on this exercise (Idan, 2026-12-10)?
+ * Yes when last time every set reached the template's reps, with at least
+ * the planned number of sets. Without the template's reps (an exercise added
+ * during a free or extra workout) there's no bar, so no step. */
+export function earnedStep(e: SessionExercise): boolean {
+  const target = e.targetReps;
+  const sets = e.lastSession?.sets;
+  if (target == null || !sets || sets.length < e.sets) return false;
+  return sets.every((x) => x.reps != null && x.reps >= target);
+}
+
+/** One step up from last time's weight: the + button's step (stepWeight:
+ * 1 kg under 10 kg, 2.5 kg from 10 kg). Bodyweight and 0 kg stay put. */
+function steppedUp(weight: number | null): number | null {
+  return weight != null && weight > 0 ? stepWeight(weight, 1) : weight;
+}
+
+/** Rule 1, set by set (Idan, 2026-12-10: one template serves many clients, so
+ * its weight can't push them all). Weight: last time's same set, one step up
+ * when earnedStep(); the template's weight only when this subject has no last
+ * time (it's a starting weight); null = bodyweight. Reps: the template's, else
+ * last time's same set. */
 export function prefillSet(e: SessionExercise, index: number): { weight: number | null; reps: number } {
   const last = lastTimeSet(e, index);
-  const candidates = [last?.weight, e.targetWeight].filter((w): w is number => w != null);
+  if (!last) return { weight: e.targetWeight, reps: e.targetReps ?? DEFAULT_REPS };
   return {
-    weight: candidates.length ? Math.max(...candidates) : null,
-    reps: e.targetReps ?? last?.reps ?? DEFAULT_REPS,
+    weight: earnedStep(e) ? steppedUp(last.weight) : last.weight,
+    reps: e.targetReps ?? last.reps ?? DEFAULT_REPS,
   };
 }
 
@@ -491,14 +514,18 @@ export function pills(s: WorkoutState): Pill[] {
   });
 }
 
-/** The "{trainer} raised the target to X" line: first set of an exercise the
- * trainer set heavier than last time, while the stepper still shows it. */
-export function raisedTarget(s: WorkoutState): number | null {
+/** The set screen's "+2.5 ק״ג מהפעם הקודמת": the set on screen starts one
+ * step above last time's same set (earnedStep). `step` in kg; `shown` while
+ * the stepper still holds the stepped-up weight. The screen keeps the line's
+ * room when it isn't shown, so the steppers don't jump under a finger. Null
+ * when no step was earned. */
+export function stepUpOnScreen(s: WorkoutState): { step: number; shown: boolean } | null {
   const e = s.exercises[s.ex];
-  if (isSwapped(s, s.ex) || s.logs[s.ex].length > 0) return null;
-  const last = lastTimeSet(e, 0)?.weight;
-  if (e.targetWeight == null || last == null || e.targetWeight <= last) return null;
-  return s.weight === e.targetWeight ? e.targetWeight : null;
+  if (isSwapped(s, s.ex) || !earnedStep(e)) return null;
+  const last = lastTimeSet(e, s.logs[s.ex].length)?.weight;
+  const next = steppedUp(last ?? null);
+  if (last == null || next == null || next <= last) return null;
+  return { step: round2(next - last), shown: s.weight === next };
 }
 
 /** True when logging the set on screen ends the workout (no rest follows). */

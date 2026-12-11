@@ -15,6 +15,7 @@ import { InputAccessoryView, Keyboard, Platform, TextInput, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import ArrowLeftRight from "lucide-react-native/icons/arrow-left-right";
+import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Check from "lucide-react-native/icons/check";
 import ChevronsRight from "lucide-react-native/icons/chevrons-right";
 import Minus from "lucide-react-native/icons/minus";
@@ -35,8 +36,8 @@ import {
   isSwapped,
   lastTimeSet,
   pills,
-  raisedTarget,
   restSecondsOf,
+  stepUpOnScreen,
   type Pill,
 } from "@/lib/workoutSession";
 import {
@@ -67,7 +68,6 @@ const NUMBER_ACCESSORY_ID = "workout-number-entry";
 export function SetView({
   session,
   title,
-  trainerName,
   onMinimize,
   onOverview,
   onDemo,
@@ -80,8 +80,6 @@ export function SetView({
   title: string;
   /** Trainer mode: the client's limitation lines ("חשוב לזכור"). */
   limits?: ClientFact[];
-  /** The trainer's first name for the target line (rpc my_trainer), when known. */
-  trainerName?: string | null;
   onMinimize: () => void;
   onOverview: () => void;
   onDemo?: () => void;
@@ -94,7 +92,7 @@ export function SetView({
   const e = s.exercises[s.ex];
   const swapped = isSwapped(s, s.ex);
   const setNo = s.logs[s.ex].length + 1;
-  const target = raisedTarget(s);
+  const stepUp = stepUpOnScreen(s);
   const lastSet = isLastSetOverall(s);
   const showRestOver = s.restEndedAt != null && now - s.restEndedAt < REST_OVER_BANNER_MS;
 
@@ -157,28 +155,29 @@ export function SetView({
           <Display size={48} tone="bone">
             {exerciseName(s, s.ex)}
           </Display>
-          {target != null ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
-              {trainerName ? (
-                <View
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 11,
-                    backgroundColor: colors.volt,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <AppText size={11} weight="bold" lineHeight={14} center>
-                    {trainerName.slice(0, 1)}
-                  </AppText>
-                </View>
-              ) : null}
+          {stepUp != null ? (
+            // Every set reached the reps last time, so this set starts one
+            // step heavier (Idan, 2026-12-10). Off the step it hides but keeps
+            // its room, so the steppers below don't jump under a finger.
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, opacity: stepUp.shown ? 1 : 0 }}
+              importantForAccessibility={stepUp.shown ? "auto" : "no-hide-descendants"}
+              accessibilityElementsHidden={!stepUp.shown}
+            >
+              <View
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 11,
+                  backgroundColor: colors.volt,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Icon icon={ArrowUp} size={14} color={colors.ink} />
+              </View>
               <AppText size={14} tone="ash">
-                {trainerName
-                  ? t("workout.mode.targetRaisedBy", { name: trainerName, weight: ltr(formatWeight(target)) })
-                  : t("workout.mode.targetRaised", { weight: ltr(formatWeight(target)) })}
+                {t("workout.mode.stepUp", { step: ltr(`+${formatWeight(stepUp.step)}`) })}
               </AppText>
             </View>
           ) : null}

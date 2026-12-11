@@ -21,13 +21,14 @@ import {
   overview,
   pills,
   prefill,
+  earnedStep,
   prefillSet,
   progress,
-  raisedTarget,
   restLeftMs,
   saveRows,
   sessionPrs,
   setsLogged,
+  stepUpOnScreen,
   stepWeight,
   streakAfterCompleting,
   toSaved,
@@ -58,21 +59,94 @@ function run(s: WorkoutState, ...actions: WorkoutAction[]): WorkoutState {
 }
 
 const squat = ex({ exerciseId: "squat", sets: 2, targetReps: 8, last: { weight: 47.5, reps: 8 }, history: [{ weight: 47.5, reps: 8 }], restSeconds: 120 });
-const rdl = ex({ exerciseId: "rdl", sets: 2, targetReps: 10, targetWeight: 42.5, last: { weight: 40, reps: 10 }, history: [{ weight: 40, reps: 10 }] });
+// First time on the RDL: the template's 42.5 is where it starts.
+const rdl = ex({ exerciseId: "rdl", sets: 2, targetReps: 10, targetWeight: 42.5 });
 const legRaise = ex({ exerciseId: "legraise", sets: 1, targetReps: 12, restSeconds: null });
 
-describe("prefill (rule 1)", () => {
-  it("takes the higher of last time and the template target", () => {
+describe("prefill (rule 1; the template's weight is a starting weight, Idan 2026-12-10)", () => {
+  it("uses the template's weight only while the client has no last time", () => {
     expect(prefill(rdl)).toEqual({ weight: 42.5, reps: 10 });
+    // One template, many clients: a lighter client isn't pushed to its 60...
+    expect(prefill(ex({ exerciseId: "x", targetWeight: 60, last: { weight: 40, reps: 8 } }))).toEqual({ weight: 40, reps: 10 });
+    // ...and a stronger one isn't held to its 30.
     expect(prefill(ex({ exerciseId: "x", targetWeight: 30, last: { weight: 35, reps: 6 } }))).toEqual({ weight: 35, reps: 10 });
   });
-  it("uses the target when there's no history, and bodyweight when there's neither", () => {
-    expect(prefill(ex({ exerciseId: "x", targetWeight: 20 })).weight).toBe(20);
+  it("is bodyweight when there's neither a last time nor a template weight", () => {
     expect(prefill(legRaise).weight).toBeNull();
   });
   it("falls back to last time's reps, then a default, when the template has none", () => {
     expect(prefill(ex({ exerciseId: "x", targetReps: null, last: { weight: 10, reps: 6 } })).reps).toBe(6);
     expect(prefill(ex({ exerciseId: "x", targetReps: null })).reps).toBe(10);
+  });
+});
+
+describe("the step up (Idan, 2026-12-10)", () => {
+  type S = { weight: number | null; reps: number };
+  const at = (weight: number | null, reps: number, n = 3): S[] => Array.from({ length: n }, () => ({ weight, reps }));
+  // A template bench of 3 × 10 that starts at 60; last time is the client's own.
+  const bench = (sets: S[], over: Partial<SessionExercise> = {}) =>
+    ex({
+      exerciseId: "bench",
+      sets: 3,
+      targetReps: 10,
+      targetWeight: 60,
+      last: sets[sets.length - 1] ?? null,
+      lastSession: { completedAt: "2026-12-01T08:00:00Z", sets },
+      ...over,
+    });
+
+  it("adds one step to every set when every set reached the template's reps last time", () => {
+    const e = bench([{ weight: 40, reps: 10 }, { weight: 40, reps: 12 }, { weight: 40, reps: 10 }]);
+    expect(earnedStep(e)).toBe(true);
+    expect([0, 1, 2].map((i) => prefillSet(e, i))).toEqual([
+      { weight: 42.5, reps: 10 },
+      { weight: 42.5, reps: 10 },
+      { weight: 42.5, reps: 10 },
+    ]);
+  });
+
+  it("steps from each set's own weight last time", () => {
+    const e = bench([{ weight: 40, reps: 10 }, { weight: 45, reps: 10 }, { weight: 50, reps: 10 }]);
+    expect([0, 1, 2].map((i) => prefillSet(e, i).weight)).toEqual([42.5, 47.5, 52.5]);
+  });
+
+  it("steps like the + button: 1 kg under 10 kg, onto the 2.5 kg grid from 10 kg", () => {
+    expect(prefill(bench(at(8, 10))).weight).toBe(9);
+    expect(prefill(bench(at(9.5, 10))).weight).toBe(10);
+    expect(prefill(bench(at(11, 10))).weight).toBe(12.5);
+  });
+
+  it("keeps last time's weight when a set fell short, fewer sets than planned were done, or the template has no reps", () => {
+    const short = bench([{ weight: 40, reps: 10 }, { weight: 40, reps: 10 }, { weight: 40, reps: 9 }]);
+    expect(earnedStep(short)).toBe(false);
+    expect(prefill(short).weight).toBe(40);
+    expect(prefill(bench(at(40, 10, 2))).weight).toBe(40);
+    expect(prefill(bench(at(40, 10), { targetReps: null })).weight).toBe(40);
+    // Not loaded set by set: no step (and `last` stands in).
+    expect(earnedStep(bench([], { last: { weight: 40, reps: 10 }, lastSession: null }))).toBe(false);
+  });
+
+  it("leaves bodyweight and 0 kg alone", () => {
+    expect(prefill(bench(at(null, 12))).weight).toBeNull();
+    expect(prefill(bench(at(0, 10))).weight).toBe(0);
+  });
+
+  it("starts the workout on the step, and the set screen says so while the stepper holds it", () => {
+    let s = createSession([bench(at(40, 10))], T0);
+    expect(s.weight).toBe(42.5);
+    expect(stepUpOnScreen(s)).toEqual({ step: 2.5, shown: true });
+    // Off the step: the line hides but keeps its room.
+    expect(stepUpOnScreen(run(s, { type: "weight", delta: -2.5 }))).toEqual({ step: 2.5, shown: false });
+    // The second set steps from last time's second set too.
+    s = run(s, { type: "logSet", now: T0 }, { type: "restDone", now: T0 + 1000 });
+    expect(s.weight).toBe(42.5);
+    expect(stepUpOnScreen(s)).toEqual({ step: 2.5, shown: true });
+    expect(stepUpOnScreen(createSession([bench(at(8, 10))], T0))).toEqual({ step: 1, shown: true });
+    // No line without a step, the first time, or on a swap.
+    expect(stepUpOnScreen(createSession([bench(at(40, 8))], T0))).toBeNull();
+    expect(stepUpOnScreen(createSession([rdl], T0))).toBeNull();
+    const swapped = run(createSession([bench(at(40, 10))], T0), { type: "swap", reason: "", exerciseId: "alt", name: "Alt", weight: 42.5, reps: 10 });
+    expect(stepUpOnScreen(swapped)).toBeNull();
   });
 });
 
@@ -258,13 +332,6 @@ describe("read-outs", () => {
     ]);
   });
 
-  it("the raised-target line shows only while the stepper still holds the new target", () => {
-    const s = createSession([rdl], T0);
-    expect(raisedTarget(s)).toBe(42.5);
-    expect(raisedTarget(run(s, { type: "weight", delta: -2.5 }))).toBeNull();
-    expect(raisedTarget(createSession([ex({ exerciseId: "x", targetWeight: 40 })], T0))).toBeNull();
-  });
-
   it("nextOpen wraps and returns null when everything is done", () => {
     expect(nextOpen([squat, rdl], [[{ weight: 1, reps: 1, pr: false }, { weight: 1, reps: 1, pr: false }], []], [null, null], 0)).toEqual({ ex: 1, set: 0 });
     expect(nextOpen([legRaise], [[{ weight: null, reps: 1, pr: false }]], [null], 0)).toBeNull();
@@ -414,11 +481,13 @@ describe("last time, set by set (2026-11-23)", () => {
     expect(lastTimeSet(ex({ exerciseId: "x" }), 0)).toBeNull();
   });
 
-  it("prefills each set from last time's same set; the target wins on reps, the higher wins on weight", () => {
+  it("prefills each set from last time's same set; the template's reps win, its weight is only a start", () => {
     expect(prefillSet(press, 0)).toEqual({ weight: 40, reps: 10 });
     expect(prefillSet(press, 2)).toEqual({ weight: 45, reps: 6 });
+    // The 3rd set's 6 fell short of the template's 8: no step up, and the
+    // template's 42.5 doesn't apply to someone with a last time.
     const planned = { ...press, targetReps: 8, targetWeight: 42.5 };
-    expect(prefillSet(planned, 0)).toEqual({ weight: 42.5, reps: 8 });
+    expect(prefillSet(planned, 0)).toEqual({ weight: 40, reps: 8 });
     expect(prefillSet(planned, 2)).toEqual({ weight: 45, reps: 8 });
     // Bodyweight last time and no target weight: stays bodyweight.
     const pushup = ex({
