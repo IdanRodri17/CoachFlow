@@ -110,6 +110,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [profileResolved, setProfileResolved] = useState(false);
   const [profileError, setProfileError] = useState(false);
+  // Which user the current profile state belongs to. Right after sign-in the
+  // session exists one render before the effect below starts loading, and
+  // profileResolved is still true from the signed-out state: without this the
+  // app would treat that render as "no profile" and flash onboarding.
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
 
   // Fetch the current user's profile row (RLS returns only their own).
   //
@@ -130,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // C3: remember a failed read, so a cold start (no cached profile) isn't
     // mistaken for "no profile row" and sent to onboarding.
     setProfileError(!!error);
+    setProfileUserId(userId);
     setProfileResolved(true);
   }, []);
 
@@ -159,16 +165,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Whenever the session changes, (re)load or clear the profile.
+  // Whenever the signed-in USER changes, (re)load or clear the profile. Keyed
+  // on the user id, not the session object: Supabase replaces the session on
+  // every token refresh (hourly, and on resume), and reloading the profile then
+  // flipped `loading` and remounted every tab, losing half-filled forms.
+  const userId = session?.user.id ?? null;
   useEffect(() => {
-    if (session?.user) {
-      loadProfile(session.user.id);
+    if (userId) {
+      loadProfile(userId);
     } else {
       setProfile(null);
       setProfileError(false);
+      setProfileUserId(null);
       setProfileResolved(true);
     }
-  }, [session, loadProfile]);
+  }, [userId, loadProfile]);
 
   // V19 (2d): the query cache belongs to ONE user. Several keys don't carry a
   // user id (qk.scheduledClient.upcoming, qk.templates.list, qk.roster.all…),
@@ -179,15 +190,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const lastUserId = useRef<string | null>(null);
   useEffect(() => {
-    const userId = session?.user.id ?? null;
     if (lastUserId.current !== null && lastUserId.current !== userId) queryClient.clear();
     lastUserId.current = userId;
-  }, [session, queryClient]);
+  }, [userId, queryClient]);
 
   const value: AuthContextValue = {
     // Still loading if the session isn't resolved yet, or we have a session but
     // haven't finished checking for its profile row.
-    loading: authLoading || (!!session && !profileResolved),
+    loading: authLoading || (!!session && (!profileResolved || profileUserId !== session.user.id)),
     session,
     profile,
     profileError,
@@ -199,7 +209,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     patchProfile,
     signOut: async () => {
-      await supabase.auth.signOut();
+      // A global sign-out needs the network; when it fails (offline, or a
+      // blip right after delete-account) auth-js keeps the local session, and
+      // the button did nothing. Fall back to clearing this device only.
+      const { error } = await supabase.auth.signOut();
+      if (error) await supabase.auth.signOut({ scope: "local" });
     },
   };
 

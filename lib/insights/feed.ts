@@ -28,6 +28,9 @@ export type FeedInsight = Pick<
   subject_key: string;
   /** The exercise's name, for stall / overload_ready (looked up by facts.exercise_id). */
   exercise_name: string | null;
+  /** Missing or "open": on the feed. A drop_off the trainer decided in the
+   * last week comes along only to keep its client's risk row hidden. */
+  status?: InsightRow["status"];
 };
 
 export type FeedEntry =
@@ -53,6 +56,13 @@ export function subjectKeyOf(row: { client_id: string | null; managed_client_id:
 }
 
 export function mergeFeed(attention: AttentionRow[], insights: FeedInsight[]): FeedEntry[] {
+  // The live risk rows say who is slipping away right now. A drop_off insight
+  // is a snapshot from last night: once its client has trained (no risk row),
+  // it's stale and leaves the feed. And a drop_off the trainer already
+  // answered keeps the risk row hidden, or the same line came straight back.
+  const atRisk = new Set(attention.filter((a) => a.kind === "risk").map((a) => a.subject_key ?? ""));
+  const isOpen = (i: FeedInsight) => (i.status ?? "open") === "open";
+  const shown = insights.filter((i) => isOpen(i) && (i.kind !== "drop_off" || atRisk.has(i.subject_key)));
   const dropOff = new Set(insights.filter((i) => i.kind === "drop_off").map((i) => i.subject_key));
   // Within one rank: the newer day first, then the higher severity.
   const entries: (FeedEntry & { order: number; day: string; severity: number })[] = [
@@ -66,7 +76,7 @@ export function mergeFeed(attention: AttentionRow[], insights: FeedInsight[]): F
         day: (a.happened_at ?? "").slice(0, 10),
         severity: 0,
       })),
-    ...insights.map((ins) => ({
+    ...shown.map((ins) => ({
       source: "insight" as const,
       key: `i-${ins.id}`,
       item: ins,

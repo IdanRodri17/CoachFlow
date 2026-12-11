@@ -44,6 +44,7 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import User from "lucide-react-native/icons/user";
 
+import { invalidateAfterCompletion } from "@/lib/queries";
 import { qk } from "@/lib/queryKeys";
 import { friendlyError } from "@/lib/friendlyError";
 import { InlineError } from "@/components/ui/ScreenState";
@@ -218,11 +219,7 @@ function ScheduleHomeScreenBody() {
       const { error } = await supabase.from("scheduled_workouts").update({ status: "completed" }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: qk.scheduledTrainer.all });
-      queryClient.invalidateQueries({ queryKey: qk.clientRisk.all });
-      queryClient.invalidateQueries({ queryKey: qk.money.all });
-    },
+    onSuccess: () => invalidateAfterCompletion(queryClient),
   });
 
   const byDay = new Map<string, Workout[]>();

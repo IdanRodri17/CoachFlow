@@ -232,14 +232,20 @@ async function run(supabase: SupabaseClient) {
         supabase
           .from("client_insights")
           .select("trainer_id, client_id, managed_client_id, kind, subject_ref, status, decided_at")
-          .eq("status", "dismissed")
+          .in("status", ["dismissed", "accepted"])
           .gte("decided_at", new Date(Date.now() - (DISMISS_LOOKBACK_DAYS + 1) * 86_400_000).toISOString())
           .order("id"),
       ),
     ]).then(([open, dismissed]) => [...open, ...dismissed]),
   ]);
   const riskOf = new Map(risk.map((r) => [`${r.trainer_id}|${keyOf(r)}`, r.reason]));
-  const packageOf = new Map(packages.map((p) => [`${p.trainer_id}|${keyOf(p)}`, p.total_sessions - p.used_sessions]));
+  // total_sessions = 0 is a price with no package (pay per session), not a
+  // package that ran out: leave sessionsLeft unknown for those (0057).
+  const packageOf = new Map(
+    packages
+      .filter((p) => p.total_sessions > 0)
+      .map((p) => [`${p.trainer_id}|${keyOf(p)}`, p.total_sessions - p.used_sessions]),
+  );
   const openKinds = new Map<string, Set<string>>();
   const dismissedOf = new Map<string, DismissedInsight[]>();
   for (const e of existing) {
@@ -250,7 +256,12 @@ async function run(supabase: SupabaseClient) {
       openKinds.set(k, set);
     } else if (e.decided_at) {
       const list = dismissedOf.get(k) ?? [];
-      list.push({ kind: e.kind, subjectRef: e.subject_ref, decidedOn: localDay(e.decided_at) });
+      list.push({
+        kind: e.kind,
+        subjectRef: e.subject_ref,
+        decidedOn: localDay(e.decided_at),
+        status: e.status === "accepted" ? "accepted" : "dismissed",
+      });
       dismissedOf.set(k, list);
     }
   }

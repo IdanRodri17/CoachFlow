@@ -25,6 +25,7 @@ import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 
 import { profileComplete, sendOtp, toE164IL, useAuth, verifyOtp } from "@/lib/auth";
+import { ScreenLoading } from "@/components/ui/ScreenState";
 import { ltr } from "@/lib/i18n";
 import {
   AppText,
@@ -57,7 +58,7 @@ function localPhone(e164: string): string {
 }
 
 export default function SignInScreen() {
-  const { session, profile, profileError } = useAuth();
+  const { loading, session, profile, profileError } = useAuth();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<"enter" | "code">("enter");
@@ -84,6 +85,10 @@ export default function SignInScreen() {
   // Already signed in? Don't show sign-in — let the guards route onward.
   // (After every hook.)
   if (session) {
+    // Wait for the profile: right after the code is verified the session is
+    // there but the profile isn't loaded yet, and routing then sent every
+    // returning user through a flash of onboarding.
+    if (loading) return <ScreenLoading />;
     // A failed profile read goes to "/" too: the tabs guard shows the retry.
     return profileComplete(profile) || (profileError && !profile) ? <Redirect href="/" /> : <Redirect href="/(auth)/onboarding" />;
   }

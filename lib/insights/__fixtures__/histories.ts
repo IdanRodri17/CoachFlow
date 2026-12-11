@@ -310,6 +310,26 @@ export const FIXTURES: Fixture[] = [
     expected: [{ kind: "muscle_gap", subjectRef: "legs" }],
   },
   {
+    name: "limits: a legs gap accepted yesterday isn't raised again the next morning",
+    history: h([
+      workout(1, ...fullBodyWithout("legs")),
+      workout(4, ...fullBodyWithout("legs")),
+      workout(8, ...fullBodyWithout("legs")),
+    ]),
+    dismissed: [{ kind: "muscle_gap", subjectRef: "legs", decidedOn: ago(1), status: "accepted" }],
+    expected: [],
+  },
+  {
+    name: "limits: accepted 7 days ago and still missing, it comes back",
+    history: h([
+      workout(1, ...fullBodyWithout("legs")),
+      workout(4, ...fullBodyWithout("legs")),
+      workout(8, ...fullBodyWithout("legs")),
+    ]),
+    dismissed: [{ kind: "muscle_gap", subjectRef: "legs", decidedOn: ago(7), status: "accepted" }],
+    expected: [{ kind: "muscle_gap", subjectRef: "legs" }],
+  },
+  {
     name: "limits: a dismissed chest gap lets the next missing muscle through",
     history: h([
       workout(2, ...fullBodyWithout("chest").filter((g) => g[0].muscleKey !== "core")),

@@ -100,7 +100,8 @@ function MoneyScreenBody() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: qk.money.all });
-      queryClient.invalidateQueries({ queryKey: qk.scheduledTrainer.owed });
+      // .all, not just .owed: the client card's unpaid list lives under it too.
+      queryClient.invalidateQueries({ queryKey: qk.scheduledTrainer.all });
       queryClient.invalidateQueries({ queryKey: qk.clientDetail.all });
     },
   });

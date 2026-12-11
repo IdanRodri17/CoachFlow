@@ -52,7 +52,7 @@ import {
 } from "@/components/ui";
 import { InlineError } from "@/components/ui/ScreenState";
 
-import { clientContextQuery, todaySessionsQuery, type TodaySession } from "@/lib/queries";
+import { clientContextQuery, invalidateAfterCompletion, todaySessionsQuery, type TodaySession } from "@/lib/queries";
 import { FactLines, useClientFacts } from "@/components/ClientFacts";
 
 import { AttentionFeed } from "./AttentionFeed";
@@ -105,11 +105,7 @@ export function TrainerHome() {
       const { error } = await supabase.from("scheduled_workouts").update({ status: "completed" }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: qk.scheduledTrainer.all });
-      queryClient.invalidateQueries({ queryKey: qk.clientRisk.all });
-      queryClient.invalidateQueries({ queryKey: qk.money.all });
-    },
+    onSuccess: () => invalidateAfterCompletion(queryClient),
   });
 
   function clientOf(s: { client_id: string | null; managed_client_id: string | null }): RosterClient | undefined {
@@ -138,6 +134,7 @@ export function TrainerHome() {
   // the roster, money, the next-up card's client context.
   const refresh = usePullToRefresh([
     qk.scheduledTrainer.all,
+    qk.insights.all,
     qk.roster.all,
     qk.money.all,
     qk.clientRisk.all,
