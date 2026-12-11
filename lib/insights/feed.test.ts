@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import he from "../locales/he.json";
 import en from "../locales/en.json";
 import type { Database } from "../database.types";
-import { insightText, mergeFeed, subjectKeyOf, type FeedInsight } from "./feed";
+import { insightText, limitFeed, mergeFeed, subjectKeyOf, type FeedInsight } from "./feed";
 
 type AttentionRow = Database["public"]["Views"]["trainer_attention"]["Row"];
 
@@ -162,5 +162,35 @@ describe("insightText", () => {
     const out = insightText(t, ins({ id: "x", kind: "muscle_gap", facts: { muscle: "calves" } }));
     expect(out.line).toBe("—: no sets for two weeks");
     expect(insightText(t, ins({ id: "y", kind: "drop_off", facts: null })).why).toBe("");
+  });
+});
+
+describe("limitFeed", () => {
+  const feed = () =>
+    mergeFeed(
+      [att("package_used_up", "c9"), att("pr", "c8")],
+      [
+        ins({ id: "a", kind: "overload_ready", severity: 1, subject_key: "c1" }),
+        ins({ id: "b", kind: "drop_off", severity: 3, subject_key: "c2" }),
+        ins({ id: "c", kind: "stall", severity: 2, subject_key: "c3" }),
+        ins({ id: "d", kind: "muscle_gap", severity: 2, subject_key: "c4" }),
+        ins({ id: "e", kind: "muscle_gap", severity: 2, subject_key: "c5" }),
+      ],
+    );
+
+  it("keeps every attention row and only the 3 strongest insights, in feed order", () => {
+    const { visible, hidden } = limitFeed(feed());
+    expect(visible.map((e) => e.key)).toEqual(["a-package_used_up-c9-2026-12-09", "i-b", "i-c", "i-d", "a-pr-c8-2026-12-09"]);
+    expect(hidden).toBe(2);
+  });
+
+  it("shows everything when the cap is high enough", () => {
+    expect(limitFeed(feed(), 10).hidden).toBe(0);
+  });
+
+  it("counts rows cut by maxRows as hidden too", () => {
+    const { visible, hidden } = limitFeed(feed(), 3, 2);
+    expect(visible).toHaveLength(2);
+    expect(hidden).toBe(5);
   });
 });

@@ -4,7 +4,7 @@
 // Top to bottom: date + greeting with the avatar (→ settings); the dark "הבא
 // בתור" card for the next timed session today (minutes until, client,
 // template, the client's "חשוב לזכור" lines (components/ClientFacts.tsx),
-// last effort/note, package left, WhatsApp + client card); "היום"
+// the pre-workout brief (components/home/BriefLine.tsx), last effort/note, package left, WhatsApp + client card); "היום"
 // with every session today (WhatsApp per row, "סימון כבוצע" for offline
 // clients); "לתשומת לבך"; the month's money card (→ Money).
 //
@@ -56,6 +56,7 @@ import { clientContextQuery, invalidateAfterCompletion, todaySessionsQuery, type
 import { FactLines, useClientFacts } from "@/components/ClientFacts";
 
 import { AttentionFeed } from "./AttentionFeed";
+import { BriefLine } from "./BriefLine";
 import { formatMoney, greetingKey, localMinutesNow, longDate, minutesOf, monthName, firstName } from "./format";
 
 type Session = TodaySession;
@@ -419,6 +420,8 @@ function NextUpCard({
       </View>
 
       <FactLines facts={facts} dark max={3} />
+
+      <BriefLine kind={kind} refId={refId} dark />
 
       {effortLine || packageLine ? (
         <View style={{ backgroundColor: colors.iron3, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>

@@ -3,7 +3,8 @@
 //
 // :refId is an app client's profile id or a managed_client id; ?kind=
 // disambiguates (lib/useRoster.ts). Hero (avatar, name, since when, streak /
-// next-session / status chips), four quick actions (וואטסאפ · קביעה · הערה ·
+// next-session / status chips, and the pre-workout brief when a session is
+// coming up: components/home/BriefLine.tsx), four quick actions (וואטסאפ · קביעה · הערה ·
 // תזונה), then a segmented סקירה · אימונים · הערות · פרטים:
 //   - סקירה: "חשוב לזכור" (components/ClientFacts.tsx, both client kinds:
 //     the trainer's short lines about limitations and likes), the package
@@ -73,6 +74,7 @@ import { useArchiveClient } from "@/lib/useArchiveClient";
 import { RenewPackageSheet } from "@/components/RenewPackageSheet";
 import { ClientFactsCard } from "@/components/ClientFacts";
 import { MuscleMap } from "@/components/MuscleMap";
+import { BriefLine } from "@/components/home/BriefLine";
 import { UnpaidSessionsSheet } from "@/components/UnpaidSessionsSheet";
 import { LineChart } from "@/components/LineChart";
 import { firstName, formatMoney, monthName, shortDate, weekdayLetter } from "@/components/home/format";
@@ -662,6 +664,7 @@ function ClientCardBody() {
           ) : null}
           {nextChip ? <Chip kind="neutral" icon={Clock} label={nextChip} /> : null}
         </View>
+        {next && !archived ? <BriefLine kind={kind} refId={refId} /> : null}
       </View>
 
       {archived ? (

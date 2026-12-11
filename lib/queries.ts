@@ -12,6 +12,7 @@ import { qk } from "./queryKeys";
 import { supabase } from "./supabase";
 import type { Database } from "./database.types";
 import type { ClientFact } from "./clientFacts";
+import { sessionMuscles } from "./insights/brief";
 import { subjectKeyOf, type FeedInsight } from "./insights/feed";
 
 /** "חשוב לזכור" (0052): every line the trainer keeps, about all their clients.
@@ -268,6 +269,8 @@ export type ClientContext = {
     minutes: number | null;
     templateName: string | null;
     sets: number;
+    /** The muscle_keys trained, most working sets first (pre-workout brief). */
+    muscles: string[];
     prs: { exercise: string; weight: number | null; reps: number | null }[];
     changes: { action: "skipped" | "swapped"; exercise: string; swappedFor: string | null; reason: string | null }[];
   } | null;
@@ -329,7 +332,7 @@ export function clientContextQuery(kind: "app" | "managed", refId: string) {
       const prSets = setsRes.data.filter((s) => s.is_pr);
       const exIds = [
         ...new Set([
-          ...prSets.map((s) => s.exercise_id),
+          ...setsRes.data.map((s) => s.exercise_id),
           ...adjRes.data.flatMap((a) => [a.exercise_id, a.swapped_for_exercise_id].filter(Boolean) as string[]),
         ]),
       ];
@@ -338,10 +341,11 @@ export function clientContextQuery(kind: "app" | "managed", refId: string) {
           ? supabase.from("workout_templates").select("name").eq("id", swRes.data.template_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         exIds.length > 0
-          ? supabase.from("exercises").select("id, name").in("id", exIds)
-          : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
+          ? supabase.from("exercises").select("id, name, muscle_key").in("id", exIds)
+          : Promise.resolve({ data: [] as { id: string; name: string; muscle_key: string | null }[], error: null }),
       ]);
       const exName = new Map((exRes.data ?? []).map((e) => [e.id, e.name]));
+      const muscleOf = new Map((exRes.data ?? []).map((e) => [e.id, e.muscle_key]));
 
       return {
         intake,
@@ -354,6 +358,7 @@ export function clientContextQuery(kind: "app" | "managed", refId: string) {
           minutes: log.duration_seconds != null ? Math.round(log.duration_seconds / 60) : null,
           templateName: tplRes.data?.name ?? null,
           sets: setsRes.data.length,
+          muscles: sessionMuscles(setsRes.data, muscleOf),
           prs: prSets.map((s) => ({ exercise: exName.get(s.exercise_id) ?? "—", weight: s.weight, reps: s.reps })),
           changes: adjRes.data.map((a) => ({
             action: a.action,
