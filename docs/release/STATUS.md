@@ -97,7 +97,7 @@ Idan's call (2026-12-10): the whole spec (I0–I7; I8 deferred by the spec) is t
 | I6 | "טיוטה אישית" WhatsApp drafts (`draft-message`) | #7 | deploy `draft-message` (JWT on) | ✅ merged + live |
 | I7 | Morning digest section | #8 (docs only) | — | not built: no morning channel (see AI_INSIGHTS §7) |
 
-- Privacy policy (R1/R13): name Anthropic for insight wording and drafts too, not only nutrition, and say that the client's "limitation" lines from "חשוב לזכור" go with a wording request. Duet's drafts on `cloud/store-package-v2` (2026-12-12, not reviewed or merged yet) say both in section 4. App Privacy / Data safety: the same processor.
+- Privacy policy (R1/R13): name Anthropic for insight wording and drafts too, not only nutrition, and say that the client's "limitation" lines from "חשוב לזכור" go with a wording request. Duet's drafts (`docs/release/store/`, merged 2026-12-12 from `cloud/store-package-v2`) say both in section 4. App Privacy / Data safety: the same processor.
 - `npm run eval:insights` not added: it needs `@anthropic-ai/sdk` as a devDependency (approval) or Deno.
 
 ### Duet's follow-up branches (2026-12-10 night): reviewed 2026-12-11, merged 2026-12-12
@@ -106,7 +106,7 @@ Idan asked whether Duet's work should go in, then answered the review with "כן
 - `cloud/bugfix-round-1`: profile reloads keyed on the user id, sign-out falls back to a local sign-out, loading screens on sign-in and onboarding; a series edit or delete stays on the open row's client; saving a template inserts the new rows before deleting the old; **0057**: a price-only package (total_sessions 0) no longer shows as "החבילה נגמרה" in "לתשומת לבך" (live 2026-12-12); insight cooldowns, stale drop_off rows hidden; lists refresh after a completion; the badge check can't fail a save; weigh-in photo cleanup; `nutrition-suggest` validates its body and answers 502 when Claude's answer is cut off; `compute-insights` treats total_sessions 0 as no package.
 - `cloud/insights-surfaces`: Home's feed shows the 3 strongest items plus "עוד N"; a one-line brief before a workout (`lib/insights/brief.ts`, `BriefLine`).
 - `cloud/release-prep`: `com.coachflow.app` (I1); the CF icon, adaptive icon, splash and notification icon (R12); `enableRemoteNotifications: false`, so no APNs entitlement until push notifications exist; the proprietary LICENSE (A14).
-- Open from the review: (1) "this and following" on a group series, opened from one attendee, now moves only that attendee's sessions (Idan: OK?); (2) `compute-insights` stores the night's insights only after the AI wording, so with many trainers a slow night could hit the function's time limit and lose them (later: store first, then word); (3) the three functions were redeployed on 2026-12-12 ("Live changes" item 2).
+- From the review: (1) "this and following" on a group series, opened from one attendee, now moves only that attendee's sessions (✅ Idan OK'd it 2026-12-12); (2) `compute-insights` stores the night's insights only after the AI wording, so with many trainers a slow night could hit the function's time limit and lose them (later: store first, then word); (3) the three functions were redeployed on 2026-12-12 ("Live changes" item 2).
 
 ### Cloud review, bug round 2: checked against the code 2026-12-12
 Idan (2026-12-12, through the cloud session): "שם מלא ברשיון ... לרוץ על הדברים שנשארו P40 ועוד דברים שנשארו". Each item checked in the code:
@@ -114,10 +114,17 @@ Idan (2026-12-12, through the cloud session): "שם מלא ברשיון ... לר
 - ✅ **Fixed** (512d67c): the group sheet's untick bypassed `reopen_workout`'s guard; it now calls the RPC and says why when the client already logged the session.
 - ✅ **Already done**: RECORD_AUDIO, CAMERA, SYSTEM_ALERT_WINDOW and READ_MEDIA_* are removed from the Android manifest (`expo config --type introspect`, 2026-12-12). Left: INTERNET, VIBRATE, READ/WRITE_EXTERNAL_STORAGE.
 - ✅ **Already neutral**: the WhatsApp, SMS-reminder and OTP texts have no masculine-only forms; the AI draft prompt asks for neutral forms.
-- **Open, needs Idan**: (1) a bodyweight exercise can't get a weight during a workout (SetView shows a fixed "משקל גוף" box); how should it work? (2) the trainer's "סימון כבוצע" while the client is mid-workout: what should the client's phone do with its open session?
+- ✅ **Idan's decisions, built 2026-12-12**: a bodyweight set can take a weight: tap "משקל גוף" to type one, − at 0 kg goes back (6497a72). When the trainer marks a workout done while the client has it open, the client's sets save into it: the phone resumes a done-without-log session, and `complete_workout` attaches the log without counting the package again (362294d; checked in a rolled-back dry run as the app client: package 15 → 15).
 - **Open, clear fix, not done yet**: the renew sheet writes total/used computed from the cached package, so a session completed while it's open is lost (fix: write only if total/used still match, else refetch); two-step creates (template then exercises, client then package, a new client then the sessions) leave the first row when the second insert fails, and a retry duplicates it; `send-sms-reminders` finds an app client's phone by client_id only, not trainer_id (needs a function deploy); `compute-insights` counts days since the last workout from workout logs only, so a session marked done without a log is ignored (needs a deploy).
 - **Low**: screens outside (tabs) read `session!`, so a cold deep link while signed out would crash, but nothing links into them today (no push, no app links); the workout detail orders sets by set_index only, so the exercises' order there isn't guaranteed (cosmetic); the 90 s AI wording budget starts when wording starts, which is fine at today's size.
-- **R8 + A3** (release table): still open. Duet's wording is in `docs/release/store/ai-disclosure.md` on `cloud/store-package-v2` (draft PR #13, not merged).
+- **R8 + A3** (release table): still open. Duet's wording is in `docs/release/store/ai-disclosure.md` (merged 2026-12-12).
+
+### Live test data (counted 2026-12-12, nothing deleted)
+Idan asked for the list first ("כן תכין"). The live project has only 3 accounts, all Idan's test accounts, so everything in it is test data. Counts:
+- **Backup schema `backup_20261127`** (the copy kept at the 2026-11-27 fresh start): 7 tables, 518 rows (94 sessions, 22 logs, 15 sets, 1 adjustment, 1 package, 382 reminder_log, 3 badges).
+- **trainer@coachflow.dev's training data**: 10 offline clients, 81 sessions (25 the app client's), 37 workout logs (2 own workouts), 399 sets, 3 adjustments, 7 packages, 18 weigh-ins, 9 check-ins, 4 notes, 2 meal plans, 4 templates (23 template rows with the old account's), 11 insights, 1 ai_usage row, 1 progress photo. Kept either way: the accounts, the phone links, the app client's link and the 44-exercise library.
+- **The old empty trainer** (`idan-old-test-account@example.com`): no clients; 45 exercises and 1 template.
+Before deleting (as on 2026-11-27): copy to a new backup schema, a rolled-back dry run that checks these counts, then Idan's go-ahead.
 
 ## Release table (parked until Idan reopens deployment)
 
@@ -161,7 +168,7 @@ Idan (2026-12-12, through the cloud session): "שם מלא ברשיון ... לר
 | D17 | 16 KB page-size check on the first AAB | release | P1 | Idan + lead | no Play Console warning | after the first build |
 | R13 | Store package (listings, policy drafts, form answers, review notes, screenshots plan). Audit A's data inventory (below) is the source for App Privacy / Data safety; A13 Health apps declaration is RUNBOOK 3.3 | release | P1 | store-writer | Phase 5 files complete | after decisions · drafts on `cloud/store-package-v2` (Duet, 2026-12-12; not reviewed or merged) |
 | R14 | RUNBOOK | release | P1 | lead | current at every checkpoint | ✅ parts 0–5 drafted |
-| A14 | `LICENSE` is Expo's MIT "© 650 Industries" in a public repo (= I5) | release | P1 | Idan + lead | repo private; LICENSE says "All rights reserved" | **decided 2026-11-20: both** · Idan: GitHub → Settings → Change visibility → Private · ✅ LICENSE replaced (Duet's `cloud/release-prep`, merged 2026-12-12): "Copyright (c) 2026 IdanRodri17. All rights reserved." · ✅ full name (Idan, 2026-12-12): "Copyright (c) 2026 Idan Rodrigez. All rights reserved." (eb8fbce) |
+| A14 | `LICENSE` is Expo's MIT "© 650 Industries" in a public repo (= I5) | release | P1 | Idan + lead | repo private; LICENSE says "All rights reserved" | **decided 2026-11-20: both** · Idan: GitHub → Settings → Change visibility → Private · ✅ LICENSE replaced (Duet's `cloud/release-prep`, merged 2026-12-12): "Copyright (c) 2026 IdanRodri17. All rights reserved." · ✅ full name (Idan, 2026-12-12): "Copyright (c) 2026 Idan Rodrigez. All rights reserved." (eb8fbce; spelling confirmed by Idan) |
 | A16–A20 | Sign-in footer links (with R1); Hebrew photo purpose string via `locales`; block READ/WRITE_EXTERNAL_STORAGE (maxSdk 32) after testing Android 10–12; policy mentions the trainer's phone shown to clients and YouTube/Vimeo embeds; review note "payments are manual records, nothing is sold in the app" | release | P2 | — | — | later (A17/A18 are native: ride the next build) |
 | B9–B13, B16–B20 | Write-check gaps on 4 policies, client-editable reminder stamps, anon table grants, bucket size/MIME limits, invite-code throttle, SMS number check + timeout, realtime delete ids, CORS/logging, Anthropic key in the app's .env, perf advisors | security/perf | P2 | — | — | later (one hardening migration) |
 | C17–C25, D16, D20 | Lint warnings, `ltr()` on times, global error handler, JSON.parse loop, localized display name, `eas project:info` | misc | P2 | — | — | later |
@@ -277,6 +284,13 @@ Asked at Checkpoint 0+1 on 2026-11-19; answered 2026-11-20.
 10. Minimum age → **13+** (recommendation was 18+; see A11 for the guardian-consent note)
 11. AI consent (A3) → **name Anthropic in the sheet** ("anthropic is okay"); no Hebrew brand name for the feature
 12. Live changes → **yes** (0040 + nutrition-suggest done and verified; the rest under "Live changes")
+
+### Answers (2026-12-12)
+- AI: Idan wants to see the AI insights himself, with an update to check and maybe new data. The preview is out; AI wording is off on trainer@coachflow.dev until he turns it on in the app (consent). Then the open insights are recomputed so the cards get AI wording.
+- Bodyweight weight → my suggestion (tap "משקל גוף" to type one). Mark done mid-workout → A (the client's sets save into the workout).
+- Group series "this and following" from one attendee moving only that attendee → OK.
+- Live test data → prepare the list ("Live test data" under AI Insights); delete nothing yet.
+- `cloud/store-package-v2` → review and merge (merged 2026-12-12). LICENSE spelling "Idan Rodrigez" → correct.
 
 ### Answers (2026-12-11)
 - Duet's four unmerged branches → **merge all of them, with the live steps** ("כן, למזג הכל"): see "Duet's follow-up branches" under AI Insights.
