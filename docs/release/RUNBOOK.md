@@ -103,7 +103,7 @@ Fill in each item using the drafted answers in `docs/release/store/`. Play Conso
 - **Ads**: no ads.
 - **App access**: "some functionality is restricted" → the test number, the code, and the steps from `review-notes.md`.
 - **Content rating**: the questionnaire (`content-rating-answers.md`).
-- **Target audience**: 18+ only. That keeps the app out of the Families policy.
+- **Target audience**: **13–15, 16–17, 18 and over** (13+, confirmed by Idan 2026-12-12). No under-13 group, so the Families policy doesn't apply. The Terms say 13–17 need a parent's or guardian's consent.
 - **Data safety**: `data-safety-answers.md`.
 - **Health apps**: required for every app. Tick **Activity and Fitness** and **Nutrition and Weight Management**.
 - Government apps, financial features, news: no.

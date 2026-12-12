@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy – CoachFlow</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1 id="privacy-policy">Privacy Policy</h1>
+<p><strong>Effective {{EFFECTIVE_DATE}}</strong></p>
+<p>CoachFlow is an app for personal trainers and their clients: a
+training schedule, workout logging, progress tracking and session
+packages. It is operated by {{DEVELOPER_NAME}} (“we”). For any privacy
+question, write to {{SUPPORT_EMAIL}}.</p>
+<p>This policy explains what the app stores, why, who it goes to and how
+to delete it. It covers three kinds of people:</p>
+<ul>
+<li><strong>Trainers</strong> who open an account.</li>
+<li><strong>Clients</strong> who open an account after a trainer invites
+them.</li>
+<li><strong>Clients without the app</strong>: people a trainer manages
+on their own (for example their name, phone and workouts) who never
+opened an account.</li>
+</ul>
+<p>The app has no ads, no analytics tools and no tracking across apps or
+websites. We don’t sell data or use it for marketing.</p>
+<h2 id="what-we-store">1. What we store</h2>
+<p><strong>Account details.</strong> Your phone number (you sign in with
+a code sent by SMS), your name, whether you’re a trainer or a client,
+the app’s language, and when you accepted the Terms and the health
+statement.</p>
+<p><strong>Workouts.</strong> Scheduled and completed workouts:
+exercises, sets, reps, weights, effort, duration, notes, skipped or
+swapped exercises, personal records and badges.</p>
+<p><strong>Health and fitness information</strong> (optional). Weight
+and measurements, progress photos, the intake questionnaire (goals,
+injuries or limitations, equipment, experience), the weekly check-in
+(sleep, energy, soreness, adherence and a note), and nutrition targets
+and meal plans.</p>
+<p><strong>What trainers write.</strong> Notes about clients and “Keep
+in mind” lines (limitations, likes and general notes). Only the trainer
+sees them. The client doesn’t.</p>
+<p><strong>The trainer’s bookkeeping.</strong> Session packages, the
+price of a session, and whether a session was paid. These are records
+only: the app doesn’t take payments and stores no card or bank
+details.</p>
+<p><strong>Reminders.</strong> To send an SMS reminder before a session
+we store the client’s phone number, when it was sent and the SMS
+provider’s response.</p>
+<p><strong>Technical data.</strong> When the app talks to our servers,
+the IP address, device type and app version are kept in our hosting
+provider’s security logs. To receive app updates, a random install id is
+sent to Expo’s update service. <span class="if-sentry">If the app
+crashes, a crash report is sent (what failed, device model, OS version
+and app version), without your name or phone number.</span></p>
+<p><strong>Device permissions.</strong> The app lets you pick a photo
+through the system’s photo picker and sees only the photo you picked. It
+asks for notification permission for rest-timer alerts, which are
+created on the device itself. The app doesn’t use the camera,
+microphone, location or contacts.</p>
+<h2 id="why-we-use-it">2. Why we use it</h2>
+<ul>
+<li>To run the app: sign-in, the schedule, logging, progress tracking,
+and showing the information to the trainer and the client.</li>
+<li>To send sign-in codes and SMS reminders before sessions. You can
+turn reminders off at any time: Profile → Reminders.</li>
+<li>To write text with AI, only when asked (details in section 4).</li>
+<li>To keep accounts secure, prevent abuse and fix problems.</li>
+<li>To meet legal requirements.</li>
+</ul>
+<h2 id="who-sees-what-inside-the-app">3. Who sees what inside the
+app</h2>
+<ul>
+<li><strong>A client with an account</strong> sees their own
+information, plus the meal plan their trainer shared and their
+package.</li>
+<li><strong>The trainer</strong> sees the information of the clients
+linked to them: workouts, progress, photos, check-ins and the intake
+questionnaire. A client is linked to a trainer only when they join
+through that trainer’s invite.</li>
+<li><strong>Trainer notes, “Keep in mind” lines and insights</strong>
+are visible to the trainer only.</li>
+<li>One trainer never sees another trainer’s clients.</li>
+</ul>
+<p>When a trainer shares a progress card or sends a WhatsApp message,
+the app only prepares the image or the text. Sending it happens on the
+trainer’s own device, through the app they choose and under that app’s
+privacy terms.</p>
+<h2 id="artificial-intelligence-ai">4. Artificial intelligence (AI)</h2>
+<p>Three features write text with Claude, a model made by Anthropic.
+They are for trainers, and none of them receives the client’s name,
+phone number or email.</p>
+<ul>
+<li><strong>Meal plan.</strong> When a trainer taps “Create a plan”,
+Anthropic receives the calorie and macro targets, the diet options
+ticked (for example vegetarian or kosher), whatever the trainer typed in
+the preferences field, and the app’s language. Please don’t type names
+or medical details in that field. The plan is a general suggestion, not
+medical or dietary advice.</li>
+<li><strong>Insight wording</strong> (off by default; turned on in
+Settings). Every night the app works out insights from the training
+data, such as a muscle group that hasn’t been trained lately or a weight
+that can go up. If the trainer turned this on, Anthropic receives the
+kind of insight and its numbers, the exercise’s name, up to 15 exercise
+names from the trainer’s library, and the client’s “limitation” lines
+from “Keep in mind”. Turning it off stops this.</li>
+<li><strong>Personal WhatsApp draft</strong> (only while insight wording
+is on). Anthropic receives the kind of message, a reason, up to two
+numbers (days since the last session, sessions left in the package), the
+tone and the language. The model writes [NAME], and the app fills in the
+first name on the trainer’s phone. Nothing is sent to the client
+automatically.</li>
+</ul>
+<p>Anthropic processes this data for us under its commercial terms,
+which don’t allow it to train models on it.</p>
+<h2 id="who-we-share-data-with">5. Who we share data with</h2>
+<p>We use service providers that process data for us, only for what’s
+listed here:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>provider</th>
+<th>what it receives</th>
+<th>what for</th>
+<th>where</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Supabase</td>
+<td>everything in section 1</td>
+<td>database, sign-in, photo storage</td>
+<td>European Union (Frankfurt)</td>
+</tr>
+<tr class="even">
+<td>SMS4Free</td>
+<td>phone number, sign-in code, and the reminder text (client’s first
+name, trainer’s name, workout name, day and time)</td>
+<td>sending SMS</td>
+<td>Israel</td>
+</tr>
+<tr class="odd">
+<td>Anthropic</td>
+<td>only what section 4 lists</td>
+<td>writing text with AI</td>
+<td>United States</td>
+</tr>
+<tr class="even">
+<td>Expo</td>
+<td>install id, device type, version, IP address</td>
+<td>app updates</td>
+<td>United States</td>
+</tr>
+<tr class="odd">
+<td><span class="if-sentry"></span>Sentry</td>
+<td>crash reports</td>
+<td>fixing problems</td>
+<td>{{SENTRY_REGION}}</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Demo videos.</strong> An exercise can include a YouTube or
+Vimeo video. When you open one, the player loads from their servers, and
+they see your IP address and device details under their own privacy
+policies.</p>
+<p>Apart from that, we share data only when the law requires it, or to
+protect users’ safety. If the service moves to another operator, the
+data moves with it and this policy keeps applying.</p>
+<p>Some providers are outside Israel, so data is transferred to the
+European Union and the United States.</p>
+<h2 id="clients-without-the-app">6. Clients without the app</h2>
+<p>A trainer can manage clients who never opened an account and store
+their name, phone, workouts, measurements, photos and meal plans. The
+trainer is responsible for getting their consent before entering this
+information, especially health information and photos. If you’re such a
+client and want to see or delete your information, write to
+{{SUPPORT_EMAIL}}. Your trainer can also pass the request on to us.</p>
+<h2 id="how-long-we-keep-data-and-how-to-delete-it">7. How long we keep
+data, and how to delete it</h2>
+<p>Data is kept while the account exists. You can delete your account at
+any time in the app (Profile → Delete account) or from the deletion
+page: {{SITE_URL}}/delete-account-en.html.</p>
+<p>Deletion is permanent and removes all of the account’s data,
+including progress photos. Worth knowing:</p>
+<ul>
+<li><strong>A trainer who deletes their account</strong> also deletes
+their clients without the app, with all their information and photos,
+and the workouts that clients with the app logged with them. Those
+clients keep their own accounts.</li>
+<li><strong>A client who deletes their account</strong> also deletes
+what the trainer kept about them: the package, payments, notes and “Keep
+in mind” lines.</li>
+<li>What remains: our hosting provider’s security logs and the SMS
+provider’s sending records are deleted on their own retention schedules.
+On the trainer’s side, the name and price the trainer typed into an
+invite they sent remain.</li>
+</ul>
+<h2 id="your-rights">8. Your rights</h2>
+<p>Under Israel’s Privacy Protection Law you can ask to see the
+information we hold about you, correct it or delete it. Most of it you
+can see and edit in the app itself. For anything else, write to
+{{SUPPORT_EMAIL}}. We’ll answer within 30 days, and we may ask you to
+confirm the request is yours, for example with a code sent to the
+account’s phone number.</p>
+<p>A client who wants to end the link with a trainer, so the trainer no
+longer sees their information, can write to us and we’ll do it.</p>
+<h2 id="security">9. Security</h2>
+<p>Data is encrypted in transit (HTTPS). Each user can reach only the
+data they’re allowed to, and these permissions are enforced in the
+database itself. Progress photos are kept in private storage and open
+only through short-lived links. No system is fully secure; if there’s a
+breach, we’ll notify as the law requires.</p>
+<h2 id="age">10. Age</h2>
+<p>The app is for people aged 13 and over. Under 18, a parent’s or
+guardian’s consent is required. If we learn an account was opened for a
+child under 13, we’ll delete it. Parents can contact us at
+{{SUPPORT_EMAIL}}.</p>
+<h2 id="changes">11. Changes</h2>
+<p>If we change this policy, we’ll update the date at the top. We’ll
+announce a material change in the app before it takes effect.</p>
+<h2 id="contact">12. Contact</h2>
+<p>{{DEVELOPER_NAME}} · {{SUPPORT_EMAIL}}</p>
+<p><a href="privacy-he.html">גרסה בעברית</a></p>
+</main>
+</body>
+</html>
