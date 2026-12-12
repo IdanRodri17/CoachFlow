@@ -53,3 +53,7 @@ supabase/seed_dev_sms_reminder.sql
 supabase.exe
 supabase-go.exe
 supabase.tar.gz
+
+# Store site tools (docs/release/store/tools): the filled config and pages stay local
+docs/release/store/tools/site.config.json
+docs/release/store/site-out/
