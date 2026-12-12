@@ -6,7 +6,8 @@
 //   1. expire open insights older than 7 days;
 //   2. build the subject's history: completed workouts of the last
 //      HISTORY_DAYS (paged, the API stops at 1,000 rows), each set with its
-//      exercise's muscle_key and the template's target_reps;
+//      exercise's muscle_key and the template's target_reps. The last
+//      workout day also counts sessions marked done without a log;
 //   3. run the pure rules (../_shared/insights/rules.ts) with the subject's
 //      client_risk row, package and recent dismissals;
 //   4. word the new rows with the LLM, only for trainers who opted in
@@ -108,6 +109,7 @@ const keyOf = (s: { client_id?: string | null; managed_client_id?: string | null
 };
 
 type LogRow = { id: string; client_id: string | null; managed_client_id: string | null; scheduled_workout_id: string | null; completed_at: string };
+type DoneRow = { client_id: string | null; managed_client_id: string | null; scheduled_date: string };
 type SetRow = { workout_log_id: string; exercise_id: string; set_index: number; reps: number | null; weight: number | null };
 type InsightRow = {
   trainer_id: string;
@@ -210,6 +212,35 @@ async function run(supabase: SupabaseClient) {
     list.push(entry);
     workoutsBySubject.set(key, list);
     if (!lastDayBySubject.has(key) || lastDayBySubject.get(key)! < day) lastDayBySubject.set(key, day);
+  }
+  // A session the trainer marked done without a workout log is still the
+  // client's last workout for days_since_last (bug round 2: on 2026-12-12 two
+  // drop_off cards had no day count). scheduled_date is already a local day.
+  const sinceDay = addDays(today, -(HISTORY_DAYS + 1));
+  const doneCols = "client_id, managed_client_id, scheduled_date";
+  const done = [
+    ...(await allIn<DoneRow>(appIds, (c) =>
+      supabase
+        .from("scheduled_workouts")
+        .select(doneCols)
+        .eq("status", "completed")
+        .in("client_id", c)
+        .gte("scheduled_date", sinceDay)
+        .order("id"),
+    )),
+    ...(await allIn<DoneRow>(managedIds, (c) =>
+      supabase
+        .from("scheduled_workouts")
+        .select(doneCols)
+        .eq("status", "completed")
+        .in("managed_client_id", c)
+        .gte("scheduled_date", sinceDay)
+        .order("id"),
+    )),
+  ];
+  for (const d of done) {
+    const key = keyOf(d);
+    if (!lastDayBySubject.has(key) || lastDayBySubject.get(key)! < d.scheduled_date) lastDayBySubject.set(key, d.scheduled_date);
   }
 
   // Risk, packages, and what's already open or recently dismissed.
