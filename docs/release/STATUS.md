@@ -106,7 +106,7 @@ Idan asked whether Duet's work should go in, then answered the review with "כן
 - `cloud/bugfix-round-1`: profile reloads keyed on the user id, sign-out falls back to a local sign-out, loading screens on sign-in and onboarding; a series edit or delete stays on the open row's client; saving a template inserts the new rows before deleting the old; **0057**: a price-only package (total_sessions 0) no longer shows as "החבילה נגמרה" in "לתשומת לבך" (live 2026-12-12); insight cooldowns, stale drop_off rows hidden; lists refresh after a completion; the badge check can't fail a save; weigh-in photo cleanup; `nutrition-suggest` validates its body and answers 502 when Claude's answer is cut off; `compute-insights` treats total_sessions 0 as no package.
 - `cloud/insights-surfaces`: Home's feed shows the 3 strongest items plus "עוד N"; a one-line brief before a workout (`lib/insights/brief.ts`, `BriefLine`).
 - `cloud/release-prep`: `com.coachflow.app` (I1); the CF icon, adaptive icon, splash and notification icon (R12); `enableRemoteNotifications: false`, so no APNs entitlement until push notifications exist; the proprietary LICENSE (A14).
-- Open from the review: (1) "this and following" on a group series, opened from one attendee, now moves only that attendee's sessions (Idan: OK?); (2) `compute-insights` stores the night's insights only after the AI wording, so with many trainers a slow night could hit the function's time limit and lose them (later: store first, then word); (3) the three functions still need redeploying ("Live changes" item 2).
+- Open from the review: (1) "this and following" on a group series, opened from one attendee, now moves only that attendee's sessions (Idan: OK?); (2) `compute-insights` stores the night's insights only after the AI wording, so with many trainers a slow night could hit the function's time limit and lose them (later: store first, then word); (3) the three functions were redeployed on 2026-12-12 ("Live changes" item 2).
 
 ## Release table (parked until Idan reopens deployment)
 
@@ -199,7 +199,7 @@ When release work resumes, in this order:
     - Money: October 16 sessions, ₪2,720; November 28 sessions, ₪4,870, of which ₪1,680 unpaid.
     - 64 sessions (44 done) and 20 workout logs (304 sets, 42 PRs).
     - The 5 older weigh-ins (July and 21.11) and the June check-in were left as they were.
-- **Expo Workflows minutes ran out** on the free plan (60/month; reset 2026-12-01 00:00 UTC). The push-triggered preview fails with "Free plan CI/CD … limit reached" until then. With Idan's OK (2026-11-27) previews are published from this computer instead, which uses no CI minutes: `npx eas-cli update --branch cloud/release-1.0 --environment preview --message "…" --non-interactive`.
+- **Expo Workflows minutes ran out** on the free plan (60/month; reset 2026-12-01 00:00 UTC). The push-triggered preview fails with "Free plan CI/CD … limit reached" until then. With Idan's OK (2026-11-27) previews are published from this computer instead, which uses no CI minutes: `npx eas-cli update --branch cloud/release-1.0 --environment preview --message "…" --non-interactive`. **Out again since 2026-12-12** (Duet's stacked PRs started 24 runs on 12-10), until 2027-01-01 00:00 UTC: 3d96c85 was published from this computer (`--clear-cache`, group d898f034, live Supabase host only). A cloud session's push publishes nothing until then.
 
 ## Night test (2026-11-27, while Idan slept: "do some tests and fix what is problematic")
 Nothing in Idan's data changed: every write ran in a transaction that rolled back, and reads were counts.
@@ -333,7 +333,7 @@ Live: 0001–0040 and 0043–0057 (checked 2026-12-12). Planned and not applied:
 
 ## Live changes (OK'd by Idan 2026-11-20, decision 12)
 1. ✅ Apply 0040, then deploy `nutrition-suggest`: done 2026-11-20 and verified (one plan from the app; `ai_usage` count = 1).
-2. Not done yet: deploy `delete-account` (9c5eed1, plus the 0056 folder guard from 5036090), then verify with a throwaway test account. Since the 2026-12-12 merge, `nutrition-suggest` and `compute-insights` (JWT off) also wait for a redeploy of the merged code (Idan OK'd all three on 2026-12-11).
+2. ✅ (2026-12-12, Idan OK'd 2026-12-11) Redeployed from the merged branch with the Supabase CLI: `delete-account` v5 (9c5eed1's photo cleanup + 5036090's folder guard; JWT on), `nutrition-suggest` v7 (JWT on), `compute-insights` v2 (JWT off). Each answered from its own code: compute-insights "Forbidden" without the cron secret, the other two their own CORS preflight. Still open: delete an account end to end with a throwaway test account (needs an SMS sign-up); tonight's 01:00 UTC run is compute-insights v2's first.
 3. Not done yet: one-off sweep of orphaned photo folders (list folder names and object counts only; show Idan the count and get a yes before deleting, since it can't be undone; Supabase may block direct deletes from `storage.objects`, so delete through the Storage API or the dashboard).
 4. Not done yet: R7b, add the production environment variables on expo.dev with `eas env:create` from this computer (Supabase URL, anon key, `APP_VARIANT=production`).
 
