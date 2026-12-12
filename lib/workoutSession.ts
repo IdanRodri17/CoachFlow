@@ -326,10 +326,14 @@ function reduce(s: WorkoutState, a: WorkoutAction): WorkoutState {
       return { ...s, weight: Math.max(0, round2(s.weight + a.delta)) };
     }
     case "weightStep":
-      if (s.weight == null) return s;
+      // A bodyweight set can take a weight (Idan, 2026-12-12): + from
+      // bodyweight starts at the first step, − at 0 kg goes back to it.
+      if (s.weight == null) return a.dir > 0 ? { ...s, weight: stepWeight(0, 1) } : s;
+      if (a.dir < 0 && s.weight <= 0) return { ...s, weight: null };
       return { ...s, weight: stepWeight(s.weight, a.dir) };
     case "setWeight":
-      if (s.weight == null || !Number.isFinite(a.value)) return s;
+      // Typing a weight works on a bodyweight set too (2026-12-12).
+      if (!Number.isFinite(a.value)) return s;
       return { ...s, weight: Math.min(MAX_WEIGHT, Math.max(0, round2(a.value))) };
     case "reps":
       return { ...s, reps: Math.min(MAX_REPS, Math.max(1, s.reps + a.delta)) };

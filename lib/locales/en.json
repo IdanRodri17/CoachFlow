@@ -480,6 +480,7 @@
       "kg": "kg",
       "reps": "reps",
       "bodyweight": "Bodyweight",
+      "addWeight": "Tap to add a weight",
       "weightGroup": "Weight",
       "repsGroup": "Reps",
       "weightDown": "Less weight",

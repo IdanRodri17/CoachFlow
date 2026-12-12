@@ -412,7 +412,15 @@ describe("weight stepper and typing (Idan, 2026-10-03)", () => {
     expect(run(s, { type: "setWeight", value: Number.NaN }).weight).toBe(20);
     expect(run(s, { type: "setReps", value: 0 }).reps).toBe(1);
     expect(run(s, { type: "setReps", value: 12.4 }).reps).toBe(12);
-    expect(run(createSession([legRaise], T0), { type: "setWeight", value: 10 }).weight).toBeNull();
+    // A bodyweight set takes a typed weight (Idan, 2026-12-12)...
+    expect(run(createSession([legRaise], T0), { type: "setWeight", value: 10 }).weight).toBe(10);
+    // ...+ from bodyweight starts at 1 kg, and − at 0 kg goes back to bodyweight.
+    expect(run(createSession([legRaise], T0), { type: "weightStep", dir: 1 }).weight).toBe(1);
+    expect(run(createSession([legRaise], T0), { type: "weightStep", dir: -1 }).weight).toBeNull();
+    const added = run(createSession([legRaise], T0), { type: "weightStep", dir: 1 }, { type: "weightStep", dir: -1 });
+    expect(added.weight).toBe(0);
+    expect(run(added, { type: "weightStep", dir: -1 }).weight).toBeNull();
+    expect(run(added, { type: "setWeight", value: 10 }, { type: "logSet", now: T0 }).logs[0][0]).toEqual({ weight: 10, reps: 12, pr: false });
     expect(formatWeight(21.25)).toBe("21.25");
   });
 });

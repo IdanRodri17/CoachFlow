@@ -95,6 +95,8 @@ export function SetView({
   const stepUp = stepUpOnScreen(s);
   const lastSet = isLastSetOverall(s);
   const showRestOver = s.restEndedAt != null && now - s.restEndedAt < REST_OVER_BANNER_MS;
+  // "משקל גוף" was tapped: the weight stepper is open, typing a first weight.
+  const [addingWeight, setAddingWeight] = useState(false);
 
   // Last time's same set (or that session's last, when it had fewer), with
   // the day it was done: "בפעם הקודמת (20.11): 42.5 × 8" (2026-11-23).
@@ -206,34 +208,47 @@ export function SetView({
           </AppText>
         </View>
 
-        {/* The two big steppers (bodyweight: a 64-tall row instead of weight) */}
+        {/* The two big steppers (bodyweight: a 64-tall row instead of weight;
+            tapping it opens the weight to type one, Idan 2026-12-12) */}
         <View style={{ gap: 10 }}>
-          {s.weight != null ? (
+          {s.weight != null || addingWeight ? (
             <BigStepper
+              key="weight"
               label={t("workout.mode.weightGroup")}
-              value={formatWeight(s.weight)}
+              value={s.weight != null ? formatWeight(s.weight) : ""}
               unit={t("workout.mode.kg")}
               downLabel={t("workout.mode.weightDown")}
               upLabel={t("workout.mode.weightUp")}
               onDown={session.weightDown}
               onUp={session.weightUp}
               onSet={session.setWeight}
+              startTyping={addingWeight}
+              onTypingEnd={() => setAddingWeight(false)}
               decimal
             />
           ) : (
-            <View
-              style={{
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("workout.mode.bodyweight")}
+              accessibilityHint={t("workout.mode.addWeight")}
+              onPress={() => setAddingWeight(true)}
+              style={({ pressed }) => ({
                 height: 64,
                 borderRadius: 20,
                 backgroundColor: colors.iron2,
                 alignItems: "center",
                 justifyContent: "center",
-              }}
+                gap: 2,
+                opacity: pressed ? 0.7 : 1,
+              })}
             >
               <AppText size={17} weight="semibold" tone="bone" center>
                 {t("workout.mode.bodyweight")}
               </AppText>
-            </View>
+              <AppText size={13} tone="ash" center>
+                {t("workout.mode.addWeight")}
+              </AppText>
+            </Pressable>
           )}
           <BigStepper
             label={t("workout.mode.repsGroup")}
@@ -348,6 +363,8 @@ function BigStepper({
   onUp,
   onSet,
   decimal,
+  startTyping,
+  onTypingEnd,
 }: {
   label: string;
   value: string;
@@ -359,11 +376,19 @@ function BigStepper({
   /** A typed number: tap the value to type it (Idan, 2026-10-03). */
   onSet: (value: number) => void;
   decimal?: boolean;
+  /** Open already typing, empty (a weight added to a bodyweight set). */
+  startTyping?: boolean;
+  /** Typing ended (the field closed, or − / + was tapped). */
+  onTypingEnd?: () => void;
 }) {
   const { t } = useTranslation();
   // null = showing the number; a string = typing (the field's text).
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(() => (startTyping ? "" : null));
   const typing = draft != null;
+  const stopTyping = () => {
+    setDraft(null);
+    onTypingEnd?.();
+  };
 
   // [−] value [+] in logical order: − lands on the right in Hebrew.
   return (
@@ -389,7 +414,7 @@ function BigStepper({
         shape="square"
         accessibilityLabel={downLabel}
         onPress={() => {
-          setDraft(null);
+          stopTyping();
           onDown();
         }}
       />
@@ -402,7 +427,7 @@ function BigStepper({
               const n = parseTyped(v);
               if (n != null) onSet(n);
             }}
-            onBlur={() => setDraft(null)}
+            onBlur={stopTyping}
             onSubmitEditing={() => Keyboard.dismiss()}
             autoFocus
             selectTextOnFocus
@@ -459,7 +484,7 @@ function BigStepper({
         shape="square"
         accessibilityLabel={upLabel}
         onPress={() => {
-          setDraft(null);
+          stopTyping();
           onUp();
         }}
       />
