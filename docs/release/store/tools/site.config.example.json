@@ -1,0 +1,10 @@
+{
+  "DEVELOPER_NAME": "your full legal name (or business name)",
+  "SUPPORT_EMAIL": "the CoachFlow Gmail",
+  "SITE_URL": "https://<github-user>.github.io/coachflow-site",
+  "EFFECTIVE_DATE": "1.1.2027",
+  "JURISDICTION_CITY_HE": "תל אביב-יפו",
+  "JURISDICTION_CITY_EN": "Tel Aviv-Jaffa",
+  "SENTRY_REGION": "European Union",
+  "SENTRY_IN_BUILD": false
+}
