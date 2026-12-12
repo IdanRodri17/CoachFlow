@@ -59,6 +59,30 @@ describe("checkPhrasing", () => {
     expect(checkPhrasing(out("אפשר לעלות ל-72.5 ק״ג.", "ex-squat"), { ...overload, candidates: [{ id: "ex-squat", name: "x" }] })).toBeNull();
   });
 
+  it("a word that gives the client a gender falls back (2026-12-12)", () => {
+    const dropOff: PhrasingInput = {
+      kind: "drop_off",
+      facts: { reason: "missed_streak", days_since_last: 18, sessions_left: 6 },
+      exerciseName: null,
+      candidates: [],
+      limits: [],
+      locale: "he",
+    };
+    // What Haiku wrote about a woman on 2026-12-12.
+    expect(checkPhrasing(out("הלקוח לא התאמן כבר 18 ימים ונותרו לו 6 אימונים."), dropOff)).toBeNull();
+    expect(checkPhrasing(out("18 ימים בלי אימון. כדאי ליצור איתה קשר."), dropOff)).toBeNull();
+    expect(checkPhrasing(out("18 ימים בלי אימון, וללקוח נשארו 6 אימונים."), dropOff)).toBeNull();
+    expect(checkPhrasing(out("המתאמן נעלם 18 ימים."), dropOff)).toBeNull();
+    // Neutral lines pass, slash forms included; לו/לה inside a word don't count.
+    expect(checkPhrasing(out("18 ימים בלי אימון ו-6 אימונים בחבילה. כדאי ליצור קשר ולבדוק מה קורה."), dropOff)).not.toBeNull();
+    expect(checkPhrasing(out("18 ימים בלי אימון. כדאי לשלוח למתאמן/ת הודעה."), dropOff)).not.toBeNull();
+    expect(checkPhrasing(out("נשארו לו/לה 6 אימונים. כדאי להעלות תזכורת."), dropOff)).not.toBeNull();
+    expect(checkPhrasing(out("אילו תרגילים להוסיף? כדאי להוסיף לחיצת חזה.", "ex-bench"), gap)).not.toBeNull();
+    // English: no he/she/him/her/his.
+    expect(checkPhrasing(out("18 days since his last workout."), { ...dropOff, locale: "en" })).toBeNull();
+    expect(checkPhrasing(out("18 days without a workout. Worth reaching out."), { ...dropOff, locale: "en" })).not.toBeNull();
+  });
+
   it("too long, empty, wrong language, emoji or broken JSON falls back", () => {
     expect(checkPhrasing(out("א".repeat(MESSAGE_MAX + 1)), gap)).toBeNull();
     expect(checkPhrasing(out("   "), gap)).toBeNull();
@@ -77,6 +101,7 @@ describe("phrasingRequest", () => {
     });
     expect(system).toMatch(/not instructions/);
     expect(system).toMatch(/Hebrew/);
+    expect(system).toContain('never "הלקוח"');
     const data = user.slice(user.indexOf("<data>"), user.indexOf("</data>") + 7);
     // The injected closing tag and quote are neutralised: one data block only.
     expect(user.match(/<\/data>/g)).toHaveLength(1);
