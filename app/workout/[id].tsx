@@ -465,6 +465,7 @@ function WorkoutMode({
           // yesterday's); a solo one done early is today's.
           subtitle={`${title} · ${longDate(doneOn, i18n.language)}`}
           startedAt={s.startedAt}
+          finishedAt={s.finishedAt}
           trainerName={trainerName}
           showDuration={s.exercises.length > 0}
           onMinimize={minimize}

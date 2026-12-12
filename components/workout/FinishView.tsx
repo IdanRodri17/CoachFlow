@@ -44,6 +44,7 @@ export function FinishView({
   trainerName,
   trainerMode,
   startedAt,
+  finishedAt,
   showDuration,
   sets,
   streak,
@@ -62,6 +63,9 @@ export function FinishView({
    * trainer's own, not a message to them. */
   trainerMode?: boolean;
   startedAt: number;
+  /** When Finish appeared (the session's finishedAt), so a resumed Finish
+   * doesn't count the time the app was closed. null = now. */
+  finishedAt?: number | null;
   /** False for a free workout (no template): there was no timed session. */
   showDuration: boolean;
   sets: number;
@@ -78,7 +82,7 @@ export function FinishView({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // The clock stops when this step appears, not when "save" is tapped.
-  const [endedAt] = useState(() => Date.now());
+  const [endedAt] = useState(() => finishedAt ?? Date.now());
   const [effort, setEffort] = useState<number | null>(null);
   const [chips, setChips] = useState<NoteChip[]>([]);
   const [freeOpen, setFreeOpen] = useState(false);

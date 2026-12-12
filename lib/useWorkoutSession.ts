@@ -183,10 +183,10 @@ export function useWorkoutSession({
         dispatch({ type: s.rest?.pausedLeftMs != null ? "restResume" : "restPause", now: Date.now() }),
       skipRest: () => dispatch({ type: "restDone", now: Date.now() }),
       jump: (ex: number) => dispatch({ type: "jump", ex }),
-      skip: (reason: string) => dispatch({ type: "skip", reason }),
+      skip: (reason: string) => dispatch({ type: "skip", reason, now: Date.now() }),
       swap: (sub: { reason: string; exerciseId: string; name: string; weight: number | null; reps: number }) =>
         dispatch({ type: "swap", ...sub }),
-      finishNow: () => dispatch({ type: "finishNow" }),
+      finishNow: () => dispatch({ type: "finishNow", now: Date.now() }),
       addExercise: (exercise: SessionExercise) => dispatch({ type: "addExercise", exercise }),
       openPicker: () => dispatch({ type: "openPicker" }),
       closePicker: () => dispatch({ type: "closePicker" }),

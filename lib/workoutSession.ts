@@ -72,6 +72,9 @@ export type Adjustment =
       /** The substitute's starting numbers. */
       weight: number | null;
       reps: number;
+      /** Sets already logged on the original when it was swapped: they stay
+       * the original's (saveRows). Absent (saves from before 2026-12-12) = 0. */
+      fromSet?: number;
     };
 
 export type Position = { ex: number; set: number };
@@ -109,6 +112,10 @@ export type WorkoutState = {
   startedAt: number;
   /** When the last rest ended on its own — the screen flashes / toasts. */
   restEndedAt: number | null;
+  /** When Finish appeared: the workout's clock stops there, and a resumed
+   * Finish keeps it (2026-12-12). null = not on Finish, or reached without
+   * a time (FinishView then stops the clock at its first render). */
+  finishedAt: number | null;
 };
 
 export type WorkoutAction =
@@ -128,7 +135,7 @@ export type WorkoutAction =
   /** Rest reached 0 (`natural`) or the user skipped it. */
   | { type: "restDone"; now: number; natural?: boolean }
   | { type: "jump"; ex: number }
-  | { type: "skip"; reason: string }
+  | { type: "skip"; reason: string; now?: number }
   | {
       type: "swap";
       reason: string;
@@ -137,7 +144,7 @@ export type WorkoutAction =
       weight: number | null;
       reps: number;
     }
-  | { type: "finishNow" }
+  | { type: "finishNow"; now?: number }
   /** Add an exercise from the library and start its first set. */
   | { type: "addExercise"; exercise: SessionExercise }
   | { type: "openPicker" }
@@ -299,10 +306,20 @@ export function createSession(exercises: SessionExercise[], now: number): Workou
     restOfferSeconds: null,
     startedAt: now,
     restEndedAt: null,
+    finishedAt: null,
   };
 }
 
 export function workoutReducer(s: WorkoutState, a: WorkoutAction): WorkoutState {
+  const next = reduce(s, a);
+  // The clock stops when Finish appears and starts again if the workout goes
+  // back to a set from there (finishedAt).
+  if (next.screen !== "finish") return next.finishedAt == null ? next : { ...next, finishedAt: null };
+  if (s.screen === "finish") return next;
+  return { ...next, finishedAt: "now" in a && typeof a.now === "number" ? a.now : null };
+}
+
+function reduce(s: WorkoutState, a: WorkoutAction): WorkoutState {
   switch (a.type) {
     case "weight": {
       if (s.weight == null) return s;
@@ -423,6 +440,8 @@ export function workoutReducer(s: WorkoutState, a: WorkoutAction): WorkoutState 
               name: a.name,
               weight: a.weight,
               reps: a.reps,
+              // Swapped mid-exercise: the sets so far stay the original's.
+              fromSet: s.logs[s.ex].length,
             }
           : x,
       );
@@ -544,9 +563,16 @@ export function setsLogged(s: WorkoutState): number {
 export function sessionPrs(s: WorkoutState): { name: string; weight: number; reps: number }[] {
   const out: { name: string; weight: number; reps: number }[] = [];
   s.logs.forEach((logs, i) => {
-    const hits = logs.filter((l) => l.pr && l.weight != null);
-    const best = hits[hits.length - 1];
-    if (best) out.push({ name: exerciseName(s, i), weight: best.weight!, reps: best.reps });
+    let at = -1;
+    logs.forEach((l, idx) => {
+      if (l.pr && l.weight != null) at = idx;
+    });
+    if (at < 0) return;
+    const best = logs[at];
+    const a = s.adjustments[i];
+    // A PR set before a swap was the original exercise's.
+    const name = a?.type === "swap" && at < (a.fromSet ?? 0) ? s.exercises[i].name : exerciseName(s, i);
+    out.push({ name, weight: best.weight!, reps: best.reps });
   });
   return out;
 }
@@ -616,8 +642,16 @@ export function saveRows(s: WorkoutState): {
 } {
   const sets = s.exercises.flatMap((e, i) => {
     const a = s.adjustments[i];
-    const exerciseId = a?.type === "swap" ? a.exerciseId : e.exerciseId;
-    return s.logs[i].map((l, idx) => ({ exercise_id: exerciseId, set_index: idx, reps: l.reps, weight: l.weight }));
+    const swap = a?.type === "swap" ? a : null;
+    // Sets logged before a swap stay the original exercise's (2026-12-12);
+    // the substitute's own sets count from 0.
+    const from = swap ? Math.min(swap.fromSet ?? 0, s.logs[i].length) : s.logs[i].length;
+    return s.logs[i].map((l, idx) => ({
+      exercise_id: idx < from || !swap ? e.exerciseId : swap.exerciseId,
+      set_index: idx < from ? idx : idx - from,
+      reps: l.reps,
+      weight: l.weight,
+    }));
   });
   const adjustments = s.exercises.flatMap((e, i) => {
     const a = s.adjustments[i];
@@ -684,10 +718,15 @@ export const RESUME_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 /** What's stored on the phone: the state minus the loaded exercises (they're
  * re-read on open), plus their ids to check the template didn't change. */
-export type SavedSession = Omit<WorkoutState, "exercises" | "planned"> & {
+export type SavedSession = Omit<WorkoutState, "exercises" | "planned" | "finishedAt"> & {
   v: 1;
   /** The template's exercises, to check it didn't change. */
   exerciseIds: string[];
+  /** The template's exercises as the workout started, kept whole: when the
+   * template changed meanwhile, the resumed workout goes on with these, so
+   * no logged set is lost (2026-12-12). Absent in older saves. */
+  plannedExercises?: SessionExercise[];
+  finishedAt?: number | null;
   /** Exercises added during the workout (not in the template), kept whole. */
   added?: SessionExercise[];
 };
@@ -701,6 +740,7 @@ export function toSaved(s: WorkoutState): SavedSession {
   return {
     v: 1,
     exerciseIds: s.exercises.slice(0, s.planned).map((e) => e.exerciseId),
+    plannedExercises: s.exercises.slice(0, s.planned),
     added: s.exercises.slice(s.planned),
     screen: s.screen,
     ex: s.ex,
@@ -714,26 +754,34 @@ export function toSaved(s: WorkoutState): SavedSession {
     restOfferSeconds: s.restOfferSeconds,
     startedAt: s.startedAt,
     restEndedAt: s.restEndedAt,
+    finishedAt: s.finishedAt,
   };
 }
 
-/** A saved session back into a state for these freshly loaded exercises, or
- * null when it doesn't fit (another template version, too old, malformed). */
+/** A saved session back into a state for these freshly loaded exercises (or,
+ * when the template changed since, the ones it started with), or null when
+ * it doesn't fit (too old, malformed, an older save of another version). */
 export function fromSaved(saved: unknown, exercises: SessionExercise[], now: number): WorkoutState | null {
   if (!saved || typeof saved !== "object") return null;
   const v = saved as Partial<SavedSession>;
   if (v.v !== 1 || typeof v.startedAt !== "number" || now - v.startedAt > RESUME_MAX_AGE_MS) return null;
-  const ids = exercises.map((e) => e.exerciseId);
-  if (!Array.isArray(v.exerciseIds) || v.exerciseIds.join("|") !== ids.join("|")) return null;
+  if (!Array.isArray(v.exerciseIds)) return null;
+  const savedIds = v.exerciseIds.join("|");
+  const startedWith =
+    Array.isArray(v.plannedExercises) && v.plannedExercises.map((e) => e?.exerciseId).join("|") === savedIds
+      ? v.plannedExercises
+      : null;
+  const planned = exercises.map((e) => e.exerciseId).join("|") === savedIds ? exercises : startedWith;
+  if (!planned) return null;
   const added = Array.isArray(v.added) ? v.added : [];
-  const all = [...exercises, ...added];
+  const all = [...planned, ...added];
   if (!Array.isArray(v.logs) || v.logs.length !== all.length) return null;
   if (!Array.isArray(v.adjustments) || v.adjustments.length !== all.length) return null;
   if (typeof v.ex !== "number" || v.ex < 0 || (all.length > 0 && v.ex >= all.length)) return null;
   if (v.screen !== "set" && v.screen !== "rest" && v.screen !== "finish" && v.screen !== "pick") return null;
   return {
     exercises: all,
-    planned: exercises.length,
+    planned: planned.length,
     screen: v.screen,
     ex: v.ex,
     weight: v.weight ?? null,
@@ -746,5 +794,6 @@ export function fromSaved(saved: unknown, exercises: SessionExercise[], now: num
     restOfferSeconds: v.restOfferSeconds ?? null,
     startedAt: v.startedAt,
     restEndedAt: v.restEndedAt ?? null,
+    finishedAt: typeof v.finishedAt === "number" ? v.finishedAt : null,
   };
 }

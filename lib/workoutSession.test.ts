@@ -432,12 +432,64 @@ describe("resume (D20g)", () => {
     expect(isPristine(run(createSession(exercises, T0), { type: "jump", ex: 2 }))).toBe(true);
   });
 
-  it("drops a session from another template version, a stale one, or garbage", () => {
+  it("drops a stale session or garbage", () => {
     const saved = toSaved(run(createSession(exercises, T0), { type: "logSet", now: T0 }));
-    expect(fromSaved(saved, [squat, legRaise, rdl], T0)).toBeNull();
     expect(fromSaved(saved, exercises, T0 + 13 * 60 * 60 * 1000)).toBeNull();
     expect(fromSaved({ v: 2 }, exercises, T0)).toBeNull();
     expect(fromSaved("nope", exercises, T0)).toBeNull();
+  });
+
+  it("goes on with the exercises it started with when the template changed (2026-12-12)", () => {
+    const s = run(createSession(exercises, T0), { type: "logSet", now: T0 });
+    const saved = JSON.parse(JSON.stringify(toSaved(s)));
+    // The trainer reordered the template and dropped the leg raise meanwhile.
+    const back = fromSaved(saved, [rdl, squat], T0 + 60_000);
+    expect(back?.exercises.map((e) => e.exerciseId)).toEqual(["squat", "rdl", "legraise"]);
+    expect(back?.planned).toBe(3);
+    expect(back?.logs[0]).toHaveLength(1);
+    expect(saveRows(back!).sets).toEqual([expect.objectContaining({ exercise_id: "squat", set_index: 0 })]);
+    // A save from before this change can't be matched to another version.
+    expect(fromSaved({ ...saved, plannedExercises: undefined }, [rdl, squat], T0 + 60_000)).toBeNull();
+  });
+
+  it("keeps the time Finish appeared, so a resume doesn't count the time away", () => {
+    const done = run(createSession([legRaise], T0), { type: "logSet", now: T0 + 5000 });
+    expect(done.screen).toBe("finish");
+    expect(done.finishedAt).toBe(T0 + 5000);
+    const back = fromSaved(JSON.parse(JSON.stringify(toSaved(done))), [legRaise], T0 + 60 * 60 * 1000);
+    expect(back?.finishedAt).toBe(T0 + 5000);
+    // Back to a set from Finish restarts the clock; finishing again stops it.
+    const reopened = run(createSession(exercises, T0), { type: "finishNow", now: T0 + 1000 }, { type: "jump", ex: 1 });
+    expect(reopened.finishedAt).toBeNull();
+    expect(run(reopened, { type: "finishNow", now: T0 + 9000 }).finishedAt).toBe(T0 + 9000);
+    // A skip that ends the workout stops it too.
+    expect(run(createSession([legRaise], T0), { type: "skip", reason: "", now: T0 + 3000 }).finishedAt).toBe(T0 + 3000);
+  });
+});
+
+describe("a swap after logged sets (2026-12-12)", () => {
+  const sub = { type: "swap" as const, reason: "", exerciseId: "legpress", name: "Leg press", weight: 100, reps: 10 };
+
+  it("keeps the sets so far as the original's and counts the substitute's from 0", () => {
+    const s = run(
+      createSession([ex({ exerciseId: "squat", sets: 3 })], T0),
+      { type: "logSet", now: T0 },
+      { type: "restDone", now: T0 + 500 },
+      sub,
+      { type: "logSet", now: T0 + 1000 },
+    );
+    expect(saveRows(s).sets.map((x) => [x.exercise_id, x.set_index])).toEqual([
+      ["squat", 0],
+      ["legpress", 0],
+    ]);
+    expect(saveRows(s).adjustments).toEqual([expect.objectContaining({ exercise_id: "squat", swapped_for_exercise_id: "legpress" })]);
+  });
+
+  it("names a PR set before the swap after the original exercise", () => {
+    const first = ex({ exerciseId: "squat", name: "Squat", sets: 3, history: [{ weight: 40, reps: 8 }], last: { weight: 50, reps: 8 } });
+    const s = run(createSession([first], T0), { type: "logSet", now: T0 }, { type: "restDone", now: T0 + 500 }, sub);
+    expect(s.logs[0][0].pr).toBe(true);
+    expect(sessionPrs(s)).toEqual([{ name: "Squat", weight: 50, reps: 10 }]);
   });
 });
 
