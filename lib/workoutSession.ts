@@ -722,9 +722,12 @@ export type SavedSession = Omit<WorkoutState, "exercises" | "planned" | "finishe
   v: 1;
   /** The template's exercises, to check it didn't change. */
   exerciseIds: string[];
-  /** The template's exercises as the workout started, kept whole: when the
-   * template changed meanwhile, the resumed workout goes on with these, so
-   * no logged set is lost (2026-12-12). Absent in older saves. */
+  /** The template's exercises as the workout started: when the template
+   * changed meanwhile, the resumed workout goes on with these, so no logged
+   * set is lost (2026-12-12). Saved without their history (the PR baseline),
+   * since the session is saved on every tap; such a resume just shows no live
+   * trophies, and the save still marks PRs from a fresh history. Absent in
+   * older saves. */
   plannedExercises?: SessionExercise[];
   finishedAt?: number | null;
   /** Exercises added during the workout (not in the template), kept whole. */
@@ -740,7 +743,7 @@ export function toSaved(s: WorkoutState): SavedSession {
   return {
     v: 1,
     exerciseIds: s.exercises.slice(0, s.planned).map((e) => e.exerciseId),
-    plannedExercises: s.exercises.slice(0, s.planned),
+    plannedExercises: s.exercises.slice(0, s.planned).map((e) => ({ ...e, history: [] })),
     added: s.exercises.slice(s.planned),
     screen: s.screen,
     ex: s.ex,
