@@ -1175,6 +1175,9 @@
       "hint": "Lists each unpaid session",
       "paid": "Paid"
     },
+    "insights": {
+      "title": "Insights"
+    },
     "muscles": {
       "title": "Muscles, last 14 days",
       "front": "Front",

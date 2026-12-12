@@ -74,6 +74,7 @@ import { useArchiveClient } from "@/lib/useArchiveClient";
 import { RenewPackageSheet } from "@/components/RenewPackageSheet";
 import { ClientFactsCard } from "@/components/ClientFacts";
 import { MuscleMap } from "@/components/MuscleMap";
+import { ClientInsights } from "@/components/ClientInsights";
 import { BriefLine } from "@/components/home/BriefLine";
 import { UnpaidSessionsSheet } from "@/components/UnpaidSessionsSheet";
 import { LineChart } from "@/components/LineChart";
@@ -778,6 +779,9 @@ function ClientCardBody() {
               <Chip kind="done" label={t("clientCard.done")} />
             </Card>
           ) : null}
+
+          {/* The client's open insights, whole text (hidden with none). */}
+          <ClientInsights kind={kind} refId={refId} />
 
           {/* I4: working sets per muscle, last 14 days (hidden with nothing logged). */}
           <MuscleMap kind={kind} refId={refId} />
