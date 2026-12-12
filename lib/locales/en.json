@@ -968,7 +968,16 @@
     "disclaimer": "General suggestions only — not medical or nutrition advice.",
     "askOnWhatsApp": "Ask {{name}} on WhatsApp",
     "waQuestion": "Hi {{name}}, a question about my menu: ",
-    "mealMacros": "Protein {{protein}} · carbs {{carbs}} · fat {{fat}} (g)"
+    "mealMacros": "Protein {{protein}} · carbs {{carbs}} · fat {{fat}} (g)",
+    "aiLabel": "Written with AI and reviewed by your trainer",
+    "aiLabelName": "Written with AI and reviewed by {{name}}",
+    "report": "Report this plan"
+  },
+  "report": {
+    "reasonWrong": "Wrong information",
+    "reasonUnsafe": "Unsafe or unsuitable",
+    "reasonOther": "Something else",
+    "thanks": "Thanks, we got your report."
   },
   "nutritionAi": {
     "title": "Nutrition plan",
@@ -1001,7 +1010,17 @@
     "saveOnly": "Save",
     "regenerate": "Create again",
     "disclaimer": "General suggestions only — not medical or dietary advice.",
-    "disclaimerName": "General suggestions only — not medical or dietary advice. {{name}} sees the same note."
+    "disclaimerName": "General suggestions only — not medical or dietary advice. {{name}} sees the same note.",
+    "consentTitle": "Meal plan with AI",
+    "consentBody": "The plan is written by Claude, a model made by Anthropic. To write it, this is sent to Anthropic:",
+    "consentSent1": "The calorie and macro targets",
+    "consentSent2": "The diet options you ticked and what you typed in the preferences field",
+    "consentNever": "Never sent: the client's name, phone or email. The plan is a general suggestion; check it fits the client before you share it.",
+    "consentAccept": "Agree and create the plan",
+    "consentDecline": "Not now",
+    "prefsHint": "No names or medical details. What you type here is sent to the AI.",
+    "aiLabel": "Written with AI",
+    "report": "Report this plan"
   },
   "facts": {
     "title": "Keep in mind",
@@ -1243,6 +1262,7 @@
         "limit": "Today's AI limit is used up, so this is the usual text.",
         "failed": "We couldn't write a draft, so this is the usual text."
       }
-    }
+    },
+    "aiWorded": "Worded with AI"
   }
 }

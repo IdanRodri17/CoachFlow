@@ -12,6 +12,12 @@
 // meals-a-day or diet fields, so both ride in its `preferences` text; the
 // targets jsonb also keeps them (diet, meals) to pre-fill the next plan.
 // Both client kinds: an offline client has no app, so it's just "שמירה".
+//
+// A3: the first "יצירת תפריט" on this device (per user) opens a consent sheet
+// that names Anthropic and lists what is sent (lib/aiConsent.ts); "לא עכשיו"
+// sends nothing. A hint under the free-text field says not to type names or
+// medical details. R8: the plan, fresh or saved, says it was written with AI
+// and has "דיווח על התפריט" (components/nutrition/AiPlanNote.tsx, 0042).
 
 import { useState } from "react";
 import { View } from "react-native";
@@ -31,11 +37,13 @@ import { InlineError } from "@/components/ui/ScreenState";
 import { RoleGate } from "@/components/RoleGate";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { hasMealPlanAiConsent, saveMealPlanAiConsent } from "@/lib/aiConsent";
 import { toDateString } from "@/lib/dates";
 import { ltr } from "@/lib/i18n";
 import { isDailyLimitError, parsePlan } from "@/lib/nutritionPlan";
 import { useRosterClients } from "@/lib/useRoster";
 import { firstName, formatMoney } from "@/components/home/format";
+import { AiPlanNote } from "@/components/nutrition/AiPlanNote";
 import {
   AppText,
   Button,
@@ -51,6 +59,7 @@ import {
   parseTypedNumber,
   Segmented,
   SelectChip,
+  Sheet,
 } from "@/components/ui";
 import { FormScrollView } from "@/components/ui/KeyboardForm";
 
@@ -165,7 +174,7 @@ function PlanForm({
   refId: string;
   trainerId: string;
   clientName: string | null;
-  saved: { plan_markdown: string; targets: unknown; created_at: string } | null;
+  saved: { id: string; plan_markdown: string; targets: unknown; created_at: string } | null;
   onSaved: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -230,6 +239,13 @@ function PlanForm({
     },
     onSuccess: (plan) => setSuggestion(plan),
   });
+
+  // A3: nothing goes to the AI before this device's user agreed once.
+  const [consentSheet, setConsentSheet] = useState(false);
+  const generate = async () => {
+    if (await hasMealPlanAiConsent(trainerId)) suggest.mutate();
+    else setConsentSheet(true);
+  };
 
   const save = useMutation({
     meta: { inlineError: true },
@@ -325,14 +341,19 @@ function PlanForm({
             />
           ))}
         </View>
-        <Input
-          size="md"
-          value={note}
-          onChangeText={setNote}
-          maxLength={160}
-          placeholder={t("nutritionAi.notePlaceholder")}
-          accessibilityLabel={t("nutritionAi.notePlaceholder")}
-        />
+        <View style={{ gap: 6 }}>
+          <Input
+            size="md"
+            value={note}
+            onChangeText={setNote}
+            maxLength={160}
+            placeholder={t("nutritionAi.notePlaceholder")}
+            accessibilityLabel={t("nutritionAi.notePlaceholder")}
+          />
+          <AppText size={13} tone="graphite">
+            {t("nutritionAi.prefsHint")}
+          </AppText>
+        </View>
         <View style={{ gap: 8 }}>
           <FieldLabel>{t("nutritionAi.mealsPerDay")}</FieldLabel>
           <Segmented
@@ -352,7 +373,7 @@ function PlanForm({
           block
           loading={suggest.isPending}
           disabled={!ready || suggest.isPending}
-          onPress={() => suggest.mutate()}
+          onPress={() => void generate()}
         />
       ) : null}
       {suggest.error ? (
@@ -379,6 +400,12 @@ function PlanForm({
             ) : null}
           </View>
           <MealRows plan={shown} />
+          <AiPlanNote
+            label={t("nutritionAi.aiLabel")}
+            reportLabel={t("nutritionAi.report")}
+            planId={suggestion ? null : (saved?.id ?? null)}
+            planText={shown}
+          />
           {suggestion ? (
             <View style={{ gap: 10, paddingTop: 12 }}>
               <Button
@@ -424,6 +451,42 @@ function PlanForm({
             : t("nutritionAi.disclaimer")}
         </AppText>
       </View>
+
+      <Sheet
+        visible={consentSheet}
+        onClose={() => setConsentSheet(false)}
+        closeLabel={t("nutritionAi.consentDecline")}
+        title={t("nutritionAi.consentTitle")}
+      >
+        <AppText size={15} lineHeight={22}>
+          {t("nutritionAi.consentBody")}
+        </AppText>
+        <View style={{ gap: 6 }}>
+          {(["consentSent1", "consentSent2"] as const).map((k) => (
+            <AppText key={k} size={15} lineHeight={22}>
+              {`• ${t(`nutritionAi.${k}`)}`}
+            </AppText>
+          ))}
+        </View>
+        <AppText size={14} tone="graphite" lineHeight={20}>
+          {t("nutritionAi.consentNever")}
+        </AppText>
+        <View style={{ gap: 10 }}>
+          <Button
+            label={t("nutritionAi.consentAccept")}
+            icon={Sparkles}
+            variant="accent"
+            size={56}
+            block
+            onPress={() => {
+              setConsentSheet(false);
+              void saveMealPlanAiConsent(trainerId);
+              suggest.mutate();
+            }}
+          />
+          <Button label={t("nutritionAi.consentDecline")} variant="secondary" size={48} block onPress={() => setConsentSheet(false)} />
+        </View>
+      </Sheet>
     </>
   );
 }

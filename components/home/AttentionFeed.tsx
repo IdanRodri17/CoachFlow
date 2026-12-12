@@ -34,6 +34,9 @@
 // drop-off, risk and package rows with a phone also get a ✨ "טיוטה אישית"
 // button: DraftSheet asks draft-message for a personal WhatsApp draft. The
 // one-tap fixed nudge stays as it was.
+//
+// R8: an insight whose line the AI wrote (`message`, set only by
+// compute-insights' phrasing step) says "נוסח עם AI" under it.
 
 import { useState } from "react";
 import { Alert, Linking, View } from "react-native";
@@ -288,6 +291,14 @@ function InsightRow({
           <AppText size={12} tone="smoke" numberOfLines={2}>
             {why}
           </AppText>
+        ) : null}
+        {item.message?.trim() ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Icon icon={Sparkles} size={12} color={colors.smoke} />
+            <AppText size={12} tone="smoke">
+              {t("insights.aiWorded")}
+            </AppText>
+          </View>
         ) : null}
       </Pressable>
       {draft && onDraft ? <DraftButton onPress={() => onDraft(draft)} /> : null}

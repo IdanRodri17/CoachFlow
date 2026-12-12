@@ -4,13 +4,13 @@ What the app should say wherever AI writes text, so the stores' AI rules (Apple 
 AI-generated content policy) and the privacy policy agree. Proposed i18n keys and text; **no app code is changed
 in this PR**. Hebrew is gender-neutral, as in the rest of the app (R11).
 
-## Status today (cloud/release-1.0, f3190cd)
+## Status (cloud/release-1.0, updated 2026-12-12 after A3 + R8)
 
 | feature | consent sheet | "AI" label on the result | report button |
 |---|---|---|---|
-| AI insight wording (`compute-insights`) | ✅ Settings → "ניסוח תובנות עם AI" (`settings.aiSheet*`), names Anthropic, off by default | ❌ no label on the insight card yet (`client_insights.model` tells which rows the AI worded) | ❌ |
+| AI insight wording (`compute-insights`) | ✅ Settings → "ניסוח תובנות עם AI" (`settings.aiSheet*`), names Anthropic, off by default | ✅ `insights.aiWorded` under the line when the AI wrote it | ❌ |
 | WhatsApp draft (`draft-message`) | ✅ covered by the insights consent (403 `consent_required` without it) | ✅ `insights.draft.note.ai` ("נוסח בעזרת AI. כדאי לעבור על הטקסט לפני השליחה.") | ❌ |
-| Meal plan (`nutrition-suggest`) | ❌ **A3, P0 for Apple** | ❌ R8 (only the "general suggestions" disclaimer today) | ❌ R8 |
+| Meal plan (`nutrition-suggest`) | ✅ A3: a sheet before the first "יצירת תפריט" on a device (`nutritionAi.consent*`) | ✅ R8 on the trainer's plan and the client's tab | ✅ R8: `ai_reports` (0042) |
 
 ## A3 – meal plan consent sheet (shown once, before the first "יצירת תפריט")
 
@@ -48,6 +48,8 @@ Declining sends nothing. The agreement is stored per user on the device (STATUS:
 
 The client's label says "reviewed by your trainer" because a client only sees a plan after the trainer saved and
 shared it. If that changes (STATUS post-launch idea: clients generating plans), drop the second half.
+Built with one addition: when the trainer's name is known the client's label names them (`nutrition.aiLabelName`,
+"נכתב עם AI ונבדק על ידי {{name}}"), like the tab's other lines; the text above is the fallback.
 
 ## Insight cards
 

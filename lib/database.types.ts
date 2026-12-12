@@ -874,6 +874,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      // R8 (0042): "דיווח על התפריט". App roles may only insert plan_id,
+      // plan_text and reason (reporter_id defaults to the caller); nobody in
+      // the app can read reports back.
+      ai_reports: {
+        Row: {
+          id: string;
+          reporter_id: string;
+          plan_id: string | null;
+          plan_text: string;
+          reason: "wrong" | "unsafe" | "other";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          reporter_id?: string;
+          plan_id?: string | null;
+          plan_text: string;
+          reason: "wrong" | "unsafe" | "other";
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          reporter_id?: string;
+          plan_id?: string | null;
+          plan_text?: string;
+          reason?: "wrong" | "unsafe" | "other";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       // 0045: the trainer reopens a completed session whose log holds no sets or

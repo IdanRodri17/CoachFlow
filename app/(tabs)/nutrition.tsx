@@ -12,6 +12,10 @@
 // (supabase/functions/nutrition-suggest); lib/nutritionPlan.ts reads it into
 // meals with their kcal and macros, the disclaimer line moves to the footer,
 // and a plan that reads as no meals shows as plain text.
+//
+// R8: under the meals, the plan says it was written with AI and reviewed by
+// the trainer (a client only sees plans the trainer saved), with "דיווח על
+// התפריט" (components/nutrition/AiPlanNote.tsx, 0042).
 
 import { Linking, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,6 +35,7 @@ import { trainerFirstName, useMyTrainer } from "@/lib/useMyTrainer";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { parsePlan, type PlanMeal } from "@/lib/nutritionPlan";
 import { formatMoney } from "@/components/home/format";
+import { AiPlanNote } from "@/components/nutrition/AiPlanNote";
 import { AppText, Button, Card, colors, Display, Icon, Num } from "@/components/ui";
 
 type Targets = { calories?: number; protein_g?: number; carbs_g?: number; fat_g?: number };
@@ -56,7 +61,7 @@ function NutritionScreenBody() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("nutrition_plans")
-        .select("plan_markdown, targets, created_at")
+        .select("id, plan_markdown, targets, created_at")
         .eq("client_id", session!.user.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -132,6 +137,12 @@ function NutritionScreenBody() {
                 </AppText>
               </Card>
             )}
+            <AiPlanNote
+              label={trainerName ? t("nutrition.aiLabelName", { name: trainerName }) : t("nutrition.aiLabel")}
+              reportLabel={t("nutrition.report")}
+              planId={plan.id}
+              planText={plan.plan_markdown}
+            />
           </View>
         </>
       ) : nutritionPlan.isSuccess ? (
