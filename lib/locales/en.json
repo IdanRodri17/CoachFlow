@@ -1180,6 +1180,7 @@
     "markAll": "Mark everyone present",
     "opensOnTheDay": "Attendance can be marked on the day of the session.",
     "logged": "Workout logged",
+    "loggedNoUntick": "This workout was already logged in the app, so attendance can't be undone.",
     "notFound": "This group session wasn't found."
   },
   "error": {

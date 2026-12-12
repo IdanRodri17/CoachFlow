@@ -11,7 +11,9 @@
 // Attendance opens on the day itself, like "סימון כבוצע" on the calendar. A
 // row with a workout log (logged in the workout screen) stays done here.
 // Unchecking someone gives their package the session back
-// (trg_increment_used_sessions counts both ways since 0043).
+// (trg_increment_used_sessions counts both ways since 0043). It goes through
+// reopen_workout (0045), like "ביטול הסימון": a session the client logged
+// with sets stays done even when this screen hasn't seen that log yet.
 
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -90,13 +92,14 @@ function GroupAttendanceBody() {
   const setPresent = useMutation({
     meta: { inlineError: true },
     mutationFn: async ({ id, present }: { id: string; present: boolean }) => {
-      const { error } = await supabase
-        .from("scheduled_workouts")
-        .update({ status: present ? "completed" : "scheduled" })
-        .eq("id", id);
+      const { error } = present
+        ? await supabase.from("scheduled_workouts").update({ status: "completed" }).eq("id", id)
+        : await supabase.rpc("reopen_workout", { p_scheduled_workout_id: id });
       if (error) throw error;
     },
     onSuccess: afterChange,
+    // Refused: a log came in since this screen loaded; show it.
+    onError: () => void group.refetch(),
   });
   const markAll = useMutation({
     meta: { inlineError: true },
@@ -209,7 +212,7 @@ function GroupAttendanceBody() {
 
           {mutationError ? (
             <AppText size={14} tone="ember">
-              {friendlyError(mutationError, t)}
+              {/workout_has_sets/.test(mutationError.message) ? t("group.loggedNoUntick") : friendlyError(mutationError, t)}
             </AppText>
           ) : null}
 
