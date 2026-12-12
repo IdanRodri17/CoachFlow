@@ -6,6 +6,11 @@
 // count against the new one (lib/packageRenewal.ts). The sheet says both
 // before saving, then writes the same packages row: total, used, price.
 // Sessions already done keep the price they were done at (0049).
+//
+// The write only lands if total/used are still what the sheet showed (bug
+// round 2): a session marked done while the sheet was open bumps used_sessions,
+// and writing numbers computed from the old count would lose it. Then the
+// package is refetched, the sheet shows the new numbers and asks to save again.
 
 import { useState } from "react";
 import { View } from "react-native";
@@ -23,6 +28,9 @@ import { AppText, Button, FieldLabel, Input, parseTypedNumber, SelectChip, Sheet
 type Pkg = Database["public"]["Tables"]["packages"]["Row"];
 
 const SIZES = [5, 8, 10, 12, 20];
+
+/** total/used changed under the open sheet; the numbers were refetched. */
+class PackageChangedError extends Error {}
 
 export function RenewPackageSheet({
   visible,
@@ -62,15 +70,22 @@ function RenewForm({ kind, refId, pkg, onDone }: { kind: "app" | "managed"; refI
     meta: { inlineError: true },
     mutationFn: async () => {
       if (!next) return;
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("packages")
         .update({
           total_sessions: next.total,
           used_sessions: next.used,
           ...(priceN != null ? { price_per_session: priceN } : {}),
         })
-        .eq("id", pkg.id);
+        .eq("id", pkg.id)
+        .eq("total_sessions", pkg.total_sessions)
+        .eq("used_sessions", pkg.used_sessions)
+        .select("id");
       if (error) throw error;
+      if (!data || data.length === 0) {
+        await queryClient.invalidateQueries({ queryKey: qk.package.subject(kind, refId) });
+        throw new PackageChangedError("package changed");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: qk.package.subject(kind, refId) });
@@ -136,7 +151,7 @@ function RenewForm({ kind, refId, pkg, onDone }: { kind: "app" | "managed"; refI
 
       {save.error ? (
         <AppText size={14} tone="ember">
-          {friendlyError(save.error, t)}
+          {save.error instanceof PackageChangedError ? t("clientCard.package.renewChanged") : friendlyError(save.error, t)}
         </AppText>
       ) : null}
       <Button

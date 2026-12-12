@@ -1105,7 +1105,8 @@
       "renewOver_two": "2 sessions were already done beyond the current package; they count against the new one.",
       "renewOver_other": "{{count}} sessions were already done beyond the current package; they count against the new one.",
       "renewResult": "After renewing: {{left}} left of {{total}}",
-      "renewSave": "Renew"
+      "renewSave": "Renew",
+      "renewChanged": "The package changed while this was open (probably a session was marked done). The numbers are updated; save again."
     },
     "lastWorkout": "Last workout · {{day}}",
     "done": "Done",
