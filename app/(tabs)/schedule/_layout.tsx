@@ -9,6 +9,11 @@ import { useTranslation } from "react-i18next";
 
 import { colors, fonts } from "@/components/ui";
 
+// P40: a screen opened here from another tab (the quick-action sheet, a
+// template card's "קביעה") gets the calendar under it when the push passes
+// `withAnchor: true`. Deep links get the calendar too.
+export const unstable_settings = { anchor: "index" };
+
 export default function ScheduleStackLayout() {
   const { t } = useTranslation();
   return (

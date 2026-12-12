@@ -13,6 +13,11 @@ import { useTranslation } from "react-i18next";
 
 import { colors, fonts } from "@/components/ui";
 
+// P40: a screen opened here from another tab (the quick-action sheet) gets the
+// list under it when the push passes `withAnchor: true`, so it has a back
+// arrow and the tab returns to its list. Deep links get the list too.
+export const unstable_settings = { anchor: "index" };
+
 export default function ExercisesStackLayout() {
   const { t } = useTranslation();
 

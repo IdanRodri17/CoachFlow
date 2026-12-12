@@ -10,6 +10,11 @@ import { useTranslation } from "react-i18next";
 
 import { colors, fonts } from "@/components/ui";
 
+// P40: a screen opened here from another tab (the quick-action sheet, a
+// session's "edit the exercises", a Home insight) gets the list under it when
+// the push passes `withAnchor: true`. Deep links get the list too.
+export const unstable_settings = { anchor: "index" };
+
 export default function TemplatesStackLayout() {
   const { t } = useTranslation();
 

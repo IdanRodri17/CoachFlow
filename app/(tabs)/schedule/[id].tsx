@@ -386,7 +386,7 @@ function EditScheduleScreenBody() {
                 title={t("schedule.detail.editExercises")}
                 subtitle={t("schedule.detail.editExercisesHint")}
                 chevron
-                onPress={() => router.push(`/templates/${templateId}`)}
+                onPress={() => router.push(`/templates/${templateId}`, { withAnchor: true })}
               />
             ) : null}
             {clientRef ? (

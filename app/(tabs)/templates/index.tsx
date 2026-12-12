@@ -265,7 +265,9 @@ function TemplatesListScreenBody() {
                 card={card}
                 onOpen={() => router.push(`/templates/${card.id}`)}
                 onMenu={openMenu}
-                onSchedule={() => router.push({ pathname: "/schedule/new", params: { templateId: card.id } })}
+                onSchedule={() =>
+                  router.push({ pathname: "/schedule/new", params: { templateId: card.id } }, { withAnchor: true })
+                }
               />
             )}
           </ActionRow>

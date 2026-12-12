@@ -61,7 +61,8 @@ export function QuickAddSheet({ visible, onClose }: { visible: boolean; onClose:
 
   function go(href: Href) {
     onClose();
-    router.push(href);
+    // P40: the target tab's list goes under the form (each stack's anchor).
+    router.push(href, { withAnchor: true });
   }
 
   const tiles: { icon: IconComponent; label: string; href: Href }[] = [

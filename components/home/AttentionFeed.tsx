@@ -137,7 +137,7 @@ export function AttentionFeed({ roster }: { roster: RosterClient[] }) {
     } catch {
       // Fall through to the client card.
     }
-    if (templateId) router.push(`/templates/${templateId}`);
+    if (templateId) router.push(`/templates/${templateId}`, { withAnchor: true });
     else openCard(client)?.();
   }
 
