@@ -188,9 +188,11 @@ Deno.serve(async (req) => {
     appClientIds.length > 0
       ? supabase.from("profiles").select("id, display_name, locale").in("id", appClientIds)
       : Promise.resolve({ data: [] as { id: string; display_name: string; locale: string }[], error: null }),
+    // A client with two trainers has a contact_phone on each link: read the
+    // links of these trainers and pick the session's own (bug round 2).
     appClientIds.length > 0
-      ? supabase.from("trainer_clients").select("client_id, contact_phone").in("client_id", appClientIds)
-      : Promise.resolve({ data: [] as { client_id: string; contact_phone: string | null }[], error: null }),
+      ? supabase.from("trainer_clients").select("trainer_id, client_id, contact_phone").in("client_id", appClientIds).in("trainer_id", trainerIds)
+      : Promise.resolve({ data: [] as { trainer_id: string; client_id: string; contact_phone: string | null }[], error: null }),
     managedClientIds.length > 0
       ? supabase.from("managed_clients").select("id, name, phone").in("id", managedClientIds)
       : Promise.resolve({ data: [] as { id: string; name: string; phone: string | null }[], error: null }),
@@ -207,7 +209,7 @@ Deno.serve(async (req) => {
   const trainerNameById = new Map((trainerProfilesRes.data ?? []).map((p) => [p.id, p.display_name]));
   const appNameById = new Map((appNamesRes.data ?? []).map((p) => [p.id, p.display_name]));
   const appLocaleById = new Map((appNamesRes.data ?? []).map((p) => [p.id, p.locale]));
-  const appPhoneById = new Map((appPhonesRes.data ?? []).map((r) => [r.client_id, r.contact_phone]));
+  const appPhoneByLink = new Map((appPhonesRes.data ?? []).map((r) => [`${r.trainer_id}|${r.client_id}`, r.contact_phone]));
   const managedById = new Map((managedRes.data ?? []).map((m) => [m.id, m]));
   const templateNameById = new Map((templatesRes.data ?? []).map((t) => [t.id, t.name]));
 
@@ -252,7 +254,7 @@ Deno.serve(async (req) => {
       : managedById.get(row.managed_client_id!)?.name;
     const locale: Locale = row.client_id && appLocaleById.get(row.client_id) === "en" ? "en" : "he";
     const rawPhone = row.client_id
-      ? appPhoneById.get(row.client_id)
+      ? appPhoneByLink.get(`${row.trainer_id}|${row.client_id}`)
       : managedById.get(row.managed_client_id!)?.phone;
 
     const phone = rawPhone ? toIsraeliLocal(rawPhone) : null;
