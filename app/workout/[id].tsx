@@ -18,7 +18,8 @@
 // marks the scheduled workout completed — saveWorkout(), unchanged rules.
 // A completed workout opens the read-only summary, and an open one before
 // its day (or an app client's, for the trainer) a preview: both in
-// components/workout/WorkoutDetail.tsx.
+// components/workout/WorkoutDetail.tsx. One marked done without a log while
+// this phone had it open resumes instead, and saving fills it in.
 //
 // D20f/g: the screen stays awake, rest ends buzz or notify, and the open
 // session is saved on the phone after every tap — minimizing (or a restart)
@@ -146,6 +147,19 @@ export default function WorkoutScreen() {
 
       const data = await loadWorkout(id, access.subject, t("workout.exerciseFallback"));
       const name = access.mode === "trainer" ? await subjectName(access.subject) : null;
+      // Marked done without a log (the trainer's "סימון כבוצע") while this
+      // phone had the workout open (Idan, 2026-12-12): the open session goes
+      // on, and complete_workout attaches its sets to the done session
+      // without counting it again (its status is already completed).
+      if (data.status === "completed" && access.kind !== "preview") {
+        const { count, error: logErr } = await supabase
+          .from("workout_logs")
+          .select("id", { count: "exact", head: true })
+          .eq("scheduled_workout_id", id);
+        if (logErr) throw logErr;
+        const open = count === 0 ? await loadSavedWorkout(userId, id, data.exercises) : null;
+        if (open) return { access, data: { ...data, status: "scheduled" as const }, restored: open, name };
+      }
       // A preview never opens a session, so nothing saved on the phone applies.
       if (data.status === "completed" || access.kind === "preview") {
         await clearSavedWorkout(userId, id);
