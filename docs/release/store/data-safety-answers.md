@@ -45,7 +45,6 @@ Note on "kosher": it's a diet chip that goes into the meal-plan request. We trea
 
 - **Health apps** declaration: tick **Activity and Fitness** and **Nutrition and Weight Management** (RUNBOOK 3.3).
 - **Ads**: the app contains no ads.
-- **Target audience**: decision 10 (2026-11-20) is a 13+ app, so tick **13–15, 16–17, 18 and over**. No under-13 group,
-  so the Families policy doesn't apply. RUNBOOK 3.3 still says "18+ only" and should be brought in line with the decision
-  (or the decision changed); the Terms and the privacy policy say 13+.
+- **Target audience**: 13+ (decision 10, confirmed by Idan 2026-12-12), so tick **13–15, 16–17, 18 and over**.
+  No under-13 group, so the Families policy doesn't apply. Matches RUNBOOK 3.3, the Terms and the privacy policy.
 - **App access**: sign-in required → test number, code and walkthrough (`review-notes.md`, not written yet).

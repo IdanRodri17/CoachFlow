@@ -43,7 +43,6 @@ Fill them in `tools/site.config.json` (copy the example), run `python docs/relea
 
 - **A trainer can't delete an offline client** in the app (archive only, U5), and **a client can't leave a trainer** (R15). The pages send both requests to the support email. That's enough for the stores, but each one is manual work for you.
 - **Progress photos and measurements can't be deleted one at a time** in the app. The deletion page sends these to the support email too.
-- **Target audience**: decision 10 says 13+, RUNBOOK 3.3 says "18+ only" for Play. These drafts follow the decision (13+, under 18 with a parent's consent). Pick one and update the other.
 - The app name is assumed to stay **CoachFlow**.
 
 ## Not written yet (rest of Phase 5)
