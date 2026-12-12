@@ -8,7 +8,7 @@
 // workouts with it, and "קביעה" (the schedule form with this template
 // already picked). Swipe, long-press or "⋯" for edit / duplicate / delete.
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -24,6 +24,8 @@ import Trash from "lucide-react-native/icons/trash";
 import Users from "lucide-react-native/icons/users";
 
 import { qk } from "@/lib/queryKeys";
+import { createThen, type CreateSlot } from "@/lib/createThen";
+import { deleteTemplate } from "@/lib/queries";
 import { friendlyError } from "@/lib/friendlyError";
 import { InlineError } from "@/components/ui/ScreenState";
 import { RoleGate } from "@/components/RoleGate";
@@ -130,6 +132,7 @@ function TemplatesListScreenBody() {
     return (data ?? []).filter((c) => !q || c.name.toLowerCase().includes(q));
   }, [data, search]);
 
+  const copySlot = useRef<CreateSlot["current"]>(null);
   const duplicate = useMutation({
     mutationFn: async (card: TemplateCard) => {
       const { data: src, error: sErr } = await supabase
@@ -138,26 +141,35 @@ function TemplatesListScreenBody() {
         .eq("id", card.id)
         .single();
       if (sErr) throw sErr;
-      const { data: copy, error: cErr } = await supabase
-        .from("workout_templates")
-        .insert({
-          trainer_id: session!.user.id,
-          name: t("templates.list.copyName", { name: src.name }),
-          description: src.description,
-          notes: src.notes,
-        })
-        .select("id")
-        .single();
-      if (cErr) throw cErr;
       const { data: tes, error: teErr } = await supabase
         .from("template_exercises")
         .select("exercise_id, position, target_sets, target_reps, target_weight, rest_seconds")
         .eq("template_id", card.id);
       if (teErr) throw teErr;
-      if (tes.length > 0) {
-        const { error } = await supabase.from("template_exercises").insert(tes.map((te) => ({ ...te, template_id: copy.id })));
-        if (error) throw error;
-      }
+      // The copy and its exercises go in together: if the exercises fail, the
+      // copy is deleted again, or the retry reuses it (lib/createThen.ts).
+      await createThen(copySlot, card.id, {
+        create: async () => {
+          const { data: copy, error: cErr } = await supabase
+            .from("workout_templates")
+            .insert({
+              trainer_id: session!.user.id,
+              name: t("templates.list.copyName", { name: src.name }),
+              description: src.description,
+              notes: src.notes,
+            })
+            .select("id")
+            .single();
+          if (cErr) throw cErr;
+          return copy.id;
+        },
+        then: async (copyId) => {
+          if (tes.length === 0) return;
+          const { error } = await supabase.from("template_exercises").insert(tes.map((te) => ({ ...te, template_id: copyId })));
+          if (error) throw error;
+        },
+        undo: deleteTemplate,
+      });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.templates.all }),
     onError: (e) => Alert.alert(t("error.title"), friendlyError(e, t)),

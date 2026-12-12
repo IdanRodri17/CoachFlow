@@ -1,7 +1,8 @@
 // app/(tabs)/schedule/new.tsx — assign a workout (create), with optional weekly
 // recurrence. If the trainer typed a one-off name we create an offline client
 // first; then we insert one scheduled workout per date (a single date, or every
-// chosen weekday for N weeks).
+// chosen weekday for N weeks). If those fail, the new client goes too, so a
+// retry doesn't make a second one (lib/createThen.ts).
 //
 // V23 (Step 11): a repeat that creates more than one workout stamps one shared
 // series_id on every row, so the edit screen can later offer "this and all
@@ -11,12 +12,15 @@
 // date's rows share a session_group_id (0035); with a repeat, every row of
 // every date also shares the one series_id — the two ids are independent.
 
+import { useRef } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { randomUUID } from "expo-crypto";
 
 import { qk } from "@/lib/queryKeys";
+import { createThen, type CreateSlot } from "@/lib/createThen";
+import { deleteManagedClient, insertManagedClient } from "@/lib/queries";
 import { friendlyError } from "@/lib/friendlyError";
 import { RoleGate } from "@/components/RoleGate";
 import { supabase } from "@/lib/supabase";
@@ -65,57 +69,23 @@ function NewScheduleScreenBody() {
     },
   });
 
+  const newClient = useRef<CreateSlot["current"]>(null);
   const mutation = useMutation({
     meta: { inlineError: true },
     mutationFn: async (payload: SchedulePayload) => {
-      // Resolve the client once (creating an offline client if a name was typed).
-      let client_id: string | null = null;
-      let managed_client_id: string | null = null;
+      // A typed name creates an offline client first; its sessions go in
+      // after it, and if they fail the new client is deleted again (or the
+      // retry reuses it) — lib/createThen.ts, bug round 2.
       if (payload.client.mode === "new") {
-        const { data, error } = await supabase
-          .from("managed_clients")
-          .insert({ trainer_id: trainerId, name: payload.client.name })
-          .select("id")
-          .single();
-        if (error) throw error;
-        managed_client_id = data.id;
-      } else if (payload.client.kind === "app") {
-        client_id = payload.client.refId;
-      } else {
-        managed_client_id = payload.client.refId;
+        const name = payload.client.name;
+        return createThen(newClient, name, {
+          create: () => insertManagedClient({ trainer_id: trainerId, name }),
+          then: (id) => insertSessions(payload, null, id),
+          undo: deleteManagedClient,
+        });
       }
-
-      // The same rule the form uses to show "קביעת N אימונים" — so the count
-      // on the button and the rows inserted can't disagree (lib/schedule.ts,
-      // unit-tested).
-      const dates = expandScheduleDates(payload.date, payload.repeat);
-      const series_id = dates.length > 1 ? randomUUID() : null;
-
-      // Solo: the one client resolved above. Group: every attendee picked.
-      const attendees = payload.group
-        ? payload.group.map((a) => ({
-            client_id: a.kind === "app" ? a.refId : null,
-            managed_client_id: a.kind === "managed" ? a.refId : null,
-          }))
-        : [{ client_id, managed_client_id }];
-
-      const rows = dates.flatMap((d) => {
-        const session_group_id = payload.group ? randomUUID() : null;
-        return attendees.map((a) => ({
-          trainer_id: trainerId,
-          ...a,
-          template_id: payload.templateId,
-          scheduled_date: d,
-          scheduled_time: payload.time,
-          notes: payload.note,
-          with_trainer: payload.withTrainer,
-          status: "scheduled" as const,
-          series_id,
-          session_group_id,
-        }));
-      });
-      const { error } = await supabase.from("scheduled_workouts").insert(rows);
-      if (error) throw error;
+      if (payload.client.kind === "app") return insertSessions(payload, payload.client.refId, null);
+      return insertSessions(payload, null, payload.client.refId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: qk.scheduledTrainer.all });
@@ -123,6 +93,40 @@ function NewScheduleScreenBody() {
       router.back();
     },
   });
+
+  async function insertSessions(payload: SchedulePayload, client_id: string | null, managed_client_id: string | null) {
+    // The same rule the form uses to show "קביעת N אימונים" — so the count
+    // on the button and the rows inserted can't disagree (lib/schedule.ts,
+    // unit-tested).
+    const dates = expandScheduleDates(payload.date, payload.repeat);
+    const series_id = dates.length > 1 ? randomUUID() : null;
+
+    // Solo: the one client resolved above. Group: every attendee picked.
+    const attendees = payload.group
+      ? payload.group.map((a) => ({
+          client_id: a.kind === "app" ? a.refId : null,
+          managed_client_id: a.kind === "managed" ? a.refId : null,
+        }))
+      : [{ client_id, managed_client_id }];
+
+    const rows = dates.flatMap((d) => {
+      const session_group_id = payload.group ? randomUUID() : null;
+      return attendees.map((a) => ({
+        trainer_id: trainerId,
+        ...a,
+        template_id: payload.templateId,
+        scheduled_date: d,
+        scheduled_time: payload.time,
+        notes: payload.note,
+        with_trainer: payload.withTrainer,
+        status: "scheduled" as const,
+        series_id,
+        session_group_id,
+      }));
+    });
+    const { error } = await supabase.from("scheduled_workouts").insert(rows);
+    if (error) throw error;
+  }
 
   return (
     <ScheduleForm

@@ -30,7 +30,7 @@
 // off the list, the pickers and Home; their upcoming sessions removed; history
 // and money kept). The "ארכיון" filter lists them, with "החזרה".
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Linking, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -50,7 +50,8 @@ import X from "lucide-react-native/icons/x";
 import { qk } from "@/lib/queryKeys";
 import { friendlyError } from "@/lib/friendlyError";
 import { InlineError } from "@/components/ui/ScreenState";
-import { attentionQuery, owedQuery } from "@/lib/queries";
+import { attentionQuery, deleteManagedClient, insertManagedClient, owedQuery } from "@/lib/queries";
+import { createThen, type CreateSlot } from "@/lib/createThen";
 import { RoleGate } from "@/components/RoleGate";
 import { supabase } from "@/lib/supabase";
 import { toE164IL, useAuth } from "@/lib/auth";
@@ -630,25 +631,27 @@ function AddClientForm({ onDone }: { onDone: () => void }) {
     onError: (e) => setError(friendlyError(e, t)),
   });
 
+  // The client and its package go in together: a failed package write
+  // deletes the new client, or the retry reuses it (lib/createThen.ts).
+  const newClient = useRef<CreateSlot["current"]>(null);
   const addOffline = useMutation({
-    mutationFn: async (input: NonNullable<ReturnType<typeof read>>) => {
-      const { data: mc, error: e1 } = await supabase
-        .from("managed_clients")
-        .insert({ trainer_id: trainerId, name: input.name, phone: input.phone })
-        .select("id")
-        .single();
-      if (e1) throw e1;
-      if (input.price != null || input.pack != null) {
-        const { error: e2 } = await supabase.from("packages").insert({
-          trainer_id: trainerId,
-          managed_client_id: mc.id,
-          price_per_session: input.price,
-          ...(input.pack != null ? { total_sessions: input.pack } : {}),
-        });
-        if (e2) throw e2;
-      }
-      return mc.id;
-    },
+    mutationFn: async (input: NonNullable<ReturnType<typeof read>>) =>
+      createThen(newClient, JSON.stringify([input.name, input.phone]), {
+        create: () => insertManagedClient({ trainer_id: trainerId, name: input.name, phone: input.phone }),
+        then: async (id) => {
+          if (input.price != null || input.pack != null) {
+            const { error: e2 } = await supabase.from("packages").insert({
+              trainer_id: trainerId,
+              managed_client_id: id,
+              price_per_session: input.price,
+              ...(input.pack != null ? { total_sessions: input.pack } : {}),
+            });
+            if (e2) throw e2;
+          }
+          return id;
+        },
+        undo: deleteManagedClient,
+      }),
     onSuccess: (id) => {
       queryClient.invalidateQueries({ queryKey: qk.roster.all });
       queryClient.invalidateQueries({ queryKey: qk.package.all });

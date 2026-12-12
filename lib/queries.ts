@@ -390,3 +390,26 @@ export function invalidateAfterCompletion(queryClient: QueryClient): void {
     queryClient.invalidateQueries({ queryKey });
   }
 }
+
+// ---------------------------------------------------------------------------
+// Two-step creates (lib/createThen.ts, bug round 2): the first rows and their
+// undo. Deleting a client or a template made a moment ago takes its package,
+// sessions or exercises with it (on delete cascade).
+// ---------------------------------------------------------------------------
+
+/** A new offline client (managed_clients). Returns its id. */
+export async function insertManagedClient(fields: { trainer_id: string; name: string; phone?: string | null }): Promise<string> {
+  const { data, error } = await supabase.from("managed_clients").insert(fields).select("id").single();
+  if (error) throw error;
+  return data.id;
+}
+
+export async function deleteManagedClient(id: string): Promise<void> {
+  const { error } = await supabase.from("managed_clients").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  const { error } = await supabase.from("workout_templates").delete().eq("id", id);
+  if (error) throw error;
+}

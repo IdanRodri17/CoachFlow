@@ -16,7 +16,7 @@
 // enforces the same (0036, 'completed_workout_locked'): no delete, and its
 // day, client and workout can't change.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,6 +34,8 @@ import { longDate } from "@/components/home/format";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useRosterClients } from "@/lib/useRoster";
+import { createThen, type CreateSlot } from "@/lib/createThen";
+import { insertManagedClient } from "@/lib/queries";
 import {
   applyToSeries,
   canActOnSeries,
@@ -154,38 +156,40 @@ function EditScheduleScreenBody() {
     },
   });
 
+  const newClient = useRef<CreateSlot["current"]>(null);
   const updateMutation = useMutation({
     meta: { inlineError: true },
     mutationFn: async ({ payload, seriesPatch }: { payload: SchedulePayload; seriesPatch: SeriesPatch | null }) => {
-      let client_id: string | null = null;
-      let managed_client_id: string | null = null;
-      if (payload.client.mode === "new") {
-        const { data, error } = await supabase
-          .from("managed_clients")
-          .insert({ trainer_id: trainerId, name: payload.client.name })
-          .select("id")
-          .single();
+      const save = async (client_id: string | null, managed_client_id: string | null) => {
+        const { error } = await supabase
+          .from("scheduled_workouts")
+          .update({
+            client_id,
+            managed_client_id,
+            template_id: payload.templateId,
+            scheduled_date: payload.date,
+            scheduled_time: payload.time,
+            notes: payload.note,
+            with_trainer: payload.withTrainer,
+          })
+          .eq("id", id);
         if (error) throw error;
-        managed_client_id = data.id;
-      } else if (payload.client.kind === "app") {
-        client_id = payload.client.refId;
-      } else {
-        managed_client_id = payload.client.refId;
-      }
+      };
 
-      const { error } = await supabase
-        .from("scheduled_workouts")
-        .update({
-          client_id,
-          managed_client_id,
-          template_id: payload.templateId,
-          scheduled_date: payload.date,
-          scheduled_time: payload.time,
-          notes: payload.note,
-          with_trainer: payload.withTrainer,
-        })
-        .eq("id", id);
-      if (error) throw error;
+      if (payload.client.mode === "new") {
+        const name = payload.client.name;
+        // A failed save keeps the new client for the retry (lib/createThen.ts)
+        // instead of making a second one. No undo: if the save did land,
+        // deleting the client would take this session with it (cascade).
+        await createThen(newClient, name, {
+          create: () => insertManagedClient({ trainer_id: trainerId, name }),
+          then: (mcId) => save(null, mcId),
+        });
+      } else if (payload.client.kind === "app") {
+        await save(payload.client.refId, null);
+      } else {
+        await save(null, payload.client.refId);
+      }
 
       if (seriesPatch && workout.data) await applyToSeries(supabase, workout.data.row, seriesPatch);
     },
